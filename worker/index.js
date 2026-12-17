@@ -16,7 +16,6 @@ export default {
         }
       });
 
-    // CORS
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -27,10 +26,8 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 学習画面用API
     const isStudyApi = path.startsWith("/api/study/");
 
-    // 管理画面用APIは認証必須
     if (
       !isStudyApi &&
       request.headers.get("Authorization") !==
@@ -63,7 +60,7 @@ export default {
       }
 
       // ==================================
-      // 管理画面：問題登録
+      // 管理画面：問題登録（1問ずつ）
       // ==================================
 
       if (
@@ -219,6 +216,40 @@ export default {
       }
 
       // ==================================
+      // 学習画面：セット一覧取得
+      // ==================================
+
+      if (
+        path === "/api/study/sets" &&
+        request.method === "GET"
+      ) {
+        const category =
+          url.searchParams.get("category");
+
+        if (!category) {
+          return json({
+            error: "カテゴリーが指定されていません。"
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            set_number,
+            COUNT(*) AS question_count
+          FROM questions
+          WHERE
+            is_active = 1
+            AND category = ?
+          GROUP BY set_number
+          ORDER BY set_number ASC
+        `).bind(category).all();
+
+        return json({
+          sets: result.results
+        });
+      }
+
+      // ==================================
       // 学習画面：保存・保存解除
       // ==================================
 
@@ -270,7 +301,7 @@ export default {
       }
 
       // ==================================
-      // 学習画面：カテゴリー別に問題取得
+      // 学習画面：セット別・ランダム出題
       // ==================================
 
       if (
@@ -280,32 +311,88 @@ export default {
         const category =
           url.searchParams.get("category");
 
+        const mode =
+          url.searchParams.get("mode") || "random";
+
+        const setNumber =
+          url.searchParams.get("set_number");
+
         if (!category) {
           return json({
             error: "カテゴリーが指定されていません。"
           }, 400);
         }
 
-        const result = await env.DB.prepare(`
-          SELECT *
-          FROM questions
-          WHERE
-            is_active = 1
-            AND category = ?
-          ORDER BY
-            is_saved DESC,
-            shown_count ASC,
-            CASE
-              WHEN last_shown_at IS NULL THEN 0
-              ELSE 1
-            END ASC,
-            last_shown_at ASC,
-            RANDOM()
-          LIMIT 10
-        `).bind(category).all();
+        let result;
+
+        if (mode === "set") {
+
+          const number = Number(setNumber);
+
+          if (
+            !Number.isInteger(number) ||
+            number <= 0
+          ) {
+            return json({
+              error: "セット番号が正しくありません。"
+            }, 400);
+          }
+
+          result = await env.DB.prepare(`
+            SELECT *
+            FROM questions
+            WHERE
+              is_active = 1
+              AND category = ?
+              AND set_number = ?
+            ORDER BY
+              is_saved DESC,
+              shown_count ASC,
+              CASE
+                WHEN last_shown_at IS NULL THEN 0
+                ELSE 1
+              END ASC,
+              last_shown_at ASC,
+              RANDOM()
+            LIMIT 10
+          `).bind(
+            category,
+            number
+          ).all();
+
+        } else if (mode === "random") {
+
+          result = await env.DB.prepare(`
+            SELECT *
+            FROM questions
+            WHERE
+              is_active = 1
+              AND category = ?
+            ORDER BY
+              is_saved DESC,
+              shown_count ASC,
+              CASE
+                WHEN last_shown_at IS NULL THEN 0
+                ELSE 1
+              END ASC,
+              last_shown_at ASC,
+              RANDOM()
+            LIMIT 10
+          `).bind(category).all();
+
+        } else {
+          return json({
+            error: "出題モードが正しくありません。"
+          }, 400);
+        }
 
         return json({
-          questions: result.results
+          questions: result.results,
+          count: result.results.length,
+          mode,
+          set_number: mode === "set"
+            ? Number(setNumber)
+            : null
         });
       }
 
