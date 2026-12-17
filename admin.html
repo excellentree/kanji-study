@@ -10,400 +10,394 @@
 *{box-sizing:border-box}
 body{
   margin:0;
-  background:#f5f6f8;
+  padding:20px;
+  background:#f5f5f2;
   color:#222;
   font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
 }
-header{
-  background:#fff;
-  border-bottom:1px solid #ddd;
-  padding:22px 20px;
-}
-.header-inner{
-  max-width:1000px;
-  margin:auto;
-}
-.logo{
-  font-size:23px;
-  font-weight:800;
-  letter-spacing:2px;
-}
-.sub{
-  color:#888;
-  font-size:11px;
-  letter-spacing:2px;
-  margin-top:5px;
-}
-main{
-  max-width:1000px;
-  margin:30px auto;
-  padding:0 16px;
-}
-h2{font-size:19px;margin:0 0 20px}
+.container{max-width:900px;margin:auto}
+h1{font-size:25px;letter-spacing:2px}
+h2{font-size:18px;margin-top:30px}
 .panel{
-  background:#fff;
-  border:1px solid #e2e2e2;
+  background:white;
+  padding:18px;
   border-radius:12px;
-  padding:22px;
-  margin-bottom:24px;
+  margin:18px 0;
+  box-shadow:0 2px 10px #00000008;
 }
-.grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:16px;
-}
-.field{margin-bottom:17px}
-label{
-  display:block;
-  font-size:13px;
-  font-weight:700;
-  margin-bottom:8px;
-}
-input,select,textarea{
+input,textarea,select{
   width:100%;
-  padding:13px;
-  border:1px solid #ccc;
+  padding:11px;
+  margin:5px 0 12px;
+  border:1px solid #ddd;
   border-radius:7px;
-  font-size:16px;
-  background:#fff;
+  font-size:15px;
+  background:white;
 }
-textarea{min-height:90px;resize:vertical}
+textarea{min-height:65px;resize:vertical}
 button{
   border:0;
   border-radius:7px;
-  padding:13px 19px;
+  padding:11px 16px;
+  background:#333;
+  color:white;
   font-size:14px;
-  font-weight:700;
   cursor:pointer;
 }
-.primary{background:#222;color:white}
-.secondary{background:#eee;color:#222}
-.danger{background:#fff0f0;color:#c33}
-.actions{display:flex;gap:10px;flex-wrap:wrap}
-.status{font-size:13px;margin-top:12px;color:#666}
+button:disabled{opacity:.5}
+button.sub{background:#777}
+button.danger{background:#a33}
+.small{font-size:12px;color:#777}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .question{
   border-top:1px solid #eee;
   padding:15px 0;
 }
-.question-word{font-size:20px;font-weight:700}
-.question-info{font-size:12px;color:#888;margin-top:5px}
-.question-meaning{font-size:13px;margin-top:8px}
-.question-actions{display:flex;gap:8px;margin-top:10px}
-.question-actions button{padding:8px 13px}
-.empty{color:#888;text-align:center;padding:25px}
+.question strong{display:block;margin-bottom:6px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.status{margin-top:12px;font-size:14px;white-space:pre-wrap}
+.checkbox{display:flex;align-items:center;gap:8px;font-size:14px}
+.checkbox input{width:auto;margin:0}
 @media(max-width:600px){
-  .grid{grid-template-columns:1fr}
-  .panel{padding:17px}
+  body{padding:12px}
+  .row{grid-template-columns:1fr}
 }
 </style>
 </head>
 
 <body>
+<div class="container">
 
-<header>
-  <div class="header-inner">
-    <div class="logo">KANJI STUDIO</div>
-    <div class="sub">QUESTION MANAGEMENT SYSTEM</div>
+<h1>KANJI STUDIO</h1>
+<p class="small">漢検2級 問題管理システム</p>
+
+<section class="panel">
+  <h2>ログイン設定</h2>
+
+  <label>管理パスワード</label>
+  <input id="adminToken" type="password" placeholder="管理パスワード">
+
+  <label class="checkbox">
+    <input id="savePassword" type="checkbox">
+    この端末にパスワードを保存する
+  </label>
+
+  <p class="small">
+    保存すると、次回アクセス時も自動入力されます。
+    自分専用の端末で使用してください。
+  </p>
+
+  <button onclick="saveSettings()">設定を保存</button>
+  <button class="sub" onclick="clearPassword()">保存したパスワードを消去</button>
+  <div id="settingsStatus" class="status"></div>
+</section>
+
+<section class="panel">
+  <h2>問題をまとめて登録</h2>
+
+  <div class="row">
+    <div>
+      <label>カテゴリー</label>
+      <input id="category" placeholder="例：読み">
+    </div>
+    <div>
+      <label>セット番号</label>
+      <input id="setNumber" type="number" value="1" min="1">
+    </div>
   </div>
-</header>
 
-<main>
+  <p class="small">必要な問題だけ入力して登録できます（最大10問）。</p>
 
-  <section class="panel">
-    <h2>接続設定</h2>
+  <div id="questionInputs"></div>
 
-    <div class="field">
-      <label>API URL</label>
-      <input id="apiUrl"
-        placeholder="Cloudflare WorkersのURL">
-    </div>
+  <button id="submitButton" onclick="registerQuestions()">入力した問題をまとめて登録</button>
+  <div id="registerStatus" class="status"></div>
+</section>
 
-    <div class="field">
-      <label>管理パスワード</label>
-      <input id="adminToken" type="password"
-        placeholder="管理用パスワード">
-    </div>
+<section class="panel">
+  <h2>登録済みの問題</h2>
+  <button onclick="loadQuestions()">問題一覧を読み込む</button>
+  <div id="listStatus" class="status"></div>
+  <div id="questionList"></div>
+</section>
 
-    <div class="actions">
-      <button class="primary" onclick="loadQuestions()">
-        データを読み込む
-      </button>
-    </div>
-
-    <div id="connectionStatus" class="status">
-      Cloudflare Workers未接続
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2 id="formTitle">問題を新規登録</h2>
-
-    <input type="hidden" id="editId">
-
-    <div class="grid">
-      <div class="field">
-        <label>出題分野</label>
-        <select id="category">
-          <option value="四字熟語">四字熟語</option>
-          <option value="誤字訂正">誤字訂正</option>
-          <option value="読み">読み</option>
-          <option value="書き取り">書き取り</option>
-          <option value="対義語・類義語">対義語・類義語</option>
-          <option value="送り仮名">送り仮名</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>セット番号</label>
-        <input id="setNumber" type="number" min="1" value="1">
-      </div>
-
-      <div class="field">
-        <label>問題番号</label>
-        <input id="displayOrder" type="number" min="1" value="1">
-      </div>
-
-      <div class="field">
-        <label>四字熟語</label>
-        <input id="word" placeholder="例：臥薪嘗胆">
-      </div>
-
-      <div class="field">
-        <label>前半の読み</label>
-        <input id="frontHint" placeholder="例：ガシン">
-      </div>
-
-      <div class="field">
-        <label>後半の読み</label>
-        <input id="backHint" placeholder="例：ショウタン">
-      </div>
-    </div>
-
-    <div class="field">
-      <label>意味</label>
-      <textarea id="meaning" placeholder="四字熟語の意味を入力"></textarea>
-    </div>
-
-    <div class="actions">
-      <button class="primary" onclick="saveQuestion()">
-        問題を登録
-      </button>
-      <button class="secondary" onclick="resetForm()">
-        入力をクリア
-      </button>
-    </div>
-
-    <div id="formStatus" class="status"></div>
-  </section>
-
-  <section class="panel">
-    <h2>登録済み問題</h2>
-
-    <div class="grid">
-      <div class="field">
-        <label>分野で絞り込み</label>
-        <select id="filterCategory" onchange="renderQuestions()">
-          <option value="">すべて</option>
-          <option value="四字熟語">四字熟語</option>
-          <option value="誤字訂正">誤字訂正</option>
-          <option value="読み">読み</option>
-          <option value="書き取り">書き取り</option>
-          <option value="対義語・類義語">対義語・類義語</option>
-          <option value="送り仮名">送り仮名</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>セット番号</label>
-        <input id="filterSet" type="number"
-          placeholder="すべて" oninput="renderQuestions()">
-      </div>
-    </div>
-
-    <div id="questionList">
-      <div class="empty">まだデータが読み込まれていません。</div>
-    </div>
-  </section>
-
-</main>
+</div>
 
 <script>
-let questions = [];
+const API_URL = "https://kanjistudyapi.excellentree-55.workers.dev";
+const STORAGE_KEY = "kanji_studio_admin_token";
 
-function getConfig(){
-  const url = document.getElementById("apiUrl").value.trim().replace(/\/+$/,"");
-  const token = document.getElementById("adminToken").value;
+const $ = id => document.getElementById(id);
 
-  if(!url || !token){
-    throw new Error("API URLと管理パスワードを入力してください。");
-  }
+function saveSettings(){
+  const token = $("adminToken").value.trim();
 
-  return {url,token};
-}
-
-async function api(path, options={}){
-  const config = getConfig();
-
-  const response = await fetch(config.url + path,{
-    ...options,
-    headers:{
-      "Content-Type":"application/json",
-      "Authorization":"Bearer " + config.token,
-      ...(options.headers || {})
+  if($("savePassword").checked){
+    if(!token){
+      $("settingsStatus").textContent = "パスワードを入力してください。";
+      return;
     }
-  });
-
-  const data = await response.json().catch(()=>({}));
-
-  if(!response.ok){
-    throw new Error(data.error || "通信に失敗しました。");
-  }
-
-  return data;
-}
-
-async function loadQuestions(){
-  const status = document.getElementById("connectionStatus");
-
-  try{
-    status.textContent = "読み込み中...";
-    const data = await api("/api/questions");
-    questions = data.questions || [];
-    status.textContent = questions.length + "件の問題を読み込みました。";
-    renderQuestions();
-  }catch(error){
-    status.textContent = error.message;
+    localStorage.setItem(STORAGE_KEY, token);
+    $("settingsStatus").textContent = "パスワードを保存しました。";
+  }else{
+    localStorage.removeItem(STORAGE_KEY);
+    $("settingsStatus").textContent = "パスワードの保存を解除しました。";
   }
 }
 
-async function saveQuestion(){
-  const id = document.getElementById("editId").value;
+function clearPassword(){
+  localStorage.removeItem(STORAGE_KEY);
+  $("adminToken").value = "";
+  $("savePassword").checked = false;
+  $("settingsStatus").textContent = "保存したパスワードを消去しました。";
+}
 
-  const question = {
-    category:document.getElementById("category").value,
-    set_number:Number(document.getElementById("setNumber").value),
-    display_order:Number(document.getElementById("displayOrder").value),
-    word:document.getElementById("word").value.trim(),
-    front_hint:document.getElementById("frontHint").value.trim(),
-    back_hint:document.getElementById("backHint").value.trim(),
-    meaning:document.getElementById("meaning").value.trim()
+function getToken(){
+  const token = $("adminToken").value.trim();
+  if(!token) throw new Error("管理パスワードを入力してください。");
+  return token;
+}
+
+async function api(path, method="GET", data=null){
+  const token = getToken();
+
+  const options = {
+    method,
+    headers:{
+      "Authorization":"Bearer " + token,
+      "Content-Type":"application/json"
+    }
   };
 
-  if(!question.word || !question.meaning){
-    document.getElementById("formStatus").textContent =
-      "問題と意味を入力してください。";
+  if(data !== null){
+    options.body = JSON.stringify(data);
+  }
+
+  const response = await fetch(API_URL + path, options);
+  const result = await response.json();
+
+  if(!response.ok){
+    throw new Error(result.error || "通信エラーが発生しました。");
+  }
+
+  return result;
+}
+
+function createQuestionInputs(){
+  let html = "";
+
+  for(let i=1;i<=10;i++){
+    html += `
+      <div class="question">
+        <strong>問題 ${i}</strong>
+        <label>問題の漢字・単語</label>
+        <input id="word${i}" placeholder="問題">
+
+        <div class="row">
+          <div>
+            <label>表面のヒント</label>
+            <input id="front${i}" placeholder="表面のヒント">
+          </div>
+          <div>
+            <label>裏面のヒント</label>
+            <input id="back${i}" placeholder="裏面のヒント">
+          </div>
+        </div>
+
+        <label>意味・解説</label>
+        <textarea id="meaning${i}" placeholder="意味・解説"></textarea>
+      </div>
+    `;
+  }
+
+  $("questionInputs").innerHTML = html;
+}
+
+async function registerQuestions(){
+  const category = $("category").value.trim();
+  const setNumber = Number($("setNumber").value);
+
+  if(!category){
+    $("registerStatus").textContent = "カテゴリーを入力してください。";
     return;
   }
 
-  if(question.set_number < 1 || question.display_order < 1){
-    document.getElementById("formStatus").textContent =
-      "セット番号と問題番号は1以上にしてください。";
+  if(!Number.isInteger(setNumber) || setNumber < 1){
+    $("registerStatus").textContent = "セット番号を正しく入力してください。";
     return;
   }
+
+  const questions = [];
+
+  for(let i=1;i<=10;i++){
+    const word = $("word"+i).value.trim();
+    const front = $("front"+i).value.trim();
+    const back = $("back"+i).value.trim();
+    const meaning = $("meaning"+i).value.trim();
+
+    if(!word && !front && !back && !meaning) continue;
+
+    if(!word || !front || !back || !meaning){
+      $("registerStatus").textContent = `問題 ${i} の入力が不足しています。`;
+      return;
+    }
+
+    questions.push({
+      category,
+      set_number:setNumber,
+      display_order:i,
+      word,
+      front_hint:front,
+      back_hint:back,
+      meaning
+    });
+  }
+
+  if(questions.length === 0){
+    $("registerStatus").textContent = "問題を1問以上入力してください。";
+    return;
+  }
+
+  $("submitButton").disabled = true;
+  $("registerStatus").textContent = "登録中です...";
 
   try{
-    await api(
-      id ? "/api/questions/" + id : "/api/questions",
-      {
-        method:id ? "PUT" : "POST",
-        body:JSON.stringify(question)
-      }
-    );
+    for(const q of questions){
+      await api("/api/questions","POST",q);
+    }
 
-    document.getElementById("formStatus").textContent =
-      "保存しました！";
+    $("registerStatus").textContent =
+      `${questions.length}問を登録しました！`;
 
-    resetForm();
+    for(let i=1;i<=10;i++){
+      $("word"+i).value = "";
+      $("front"+i).value = "";
+      $("back"+i).value = "";
+      $("meaning"+i).value = "";
+    }
+
     await loadQuestions();
 
   }catch(error){
-    document.getElementById("formStatus").textContent =
-      error.message;
+    $("registerStatus").textContent =
+      "登録中にエラーが発生しました。\n" + error.message +
+      "\n途中まで登録されている可能性があります。問題一覧を確認してください。";
+  }finally{
+    $("submitButton").disabled = false;
   }
 }
 
-function editQuestion(id){
-  const q = questions.find(item => String(item.id) === String(id));
-  if(!q)return;
+async function loadQuestions(){
+  $("listStatus").textContent = "読み込み中...";
+  $("questionList").innerHTML = "";
 
-  document.getElementById("editId").value = q.id;
-  document.getElementById("category").value = q.category;
-  document.getElementById("setNumber").value = q.set_number;
-  document.getElementById("displayOrder").value = q.display_order;
-  document.getElementById("word").value = q.word;
-  document.getElementById("frontHint").value = q.front_hint;
-  document.getElementById("backHint").value = q.back_hint;
-  document.getElementById("meaning").value = q.meaning;
+  try{
+    const result = await api("/api/questions");
+    const questions = result.questions || [];
 
-  document.getElementById("formTitle").textContent = "問題を編集";
-  window.scrollTo({top:0,behavior:"smooth"});
+    $("listStatus").textContent =
+      `${questions.length}件の問題を読み込みました。`;
+
+    if(questions.length === 0){
+      $("questionList").innerHTML = "<p>まだ問題は登録されていません。</p>";
+      return;
+    }
+
+    $("questionList").innerHTML = questions.map(q=>`
+      <div class="question">
+        <strong>${escapeHtml(q.word)}</strong>
+        <div class="small">
+          ID: ${q.id} ／ ${escapeHtml(q.category)} ／ セット${q.set_number}
+        </div>
+        <p>表面：${escapeHtml(q.front_hint)}</p>
+        <p>裏面：${escapeHtml(q.back_hint)}</p>
+        <p>意味：${escapeHtml(q.meaning)}</p>
+        <div class="actions">
+          <button class="sub" onclick="editQuestion(${q.id})">編集</button>
+          <button class="danger" onclick="deleteQuestion(${q.id})">削除</button>
+        </div>
+      </div>
+    `).join("");
+
+    window.questionData = questions;
+
+  }catch(error){
+    $("listStatus").textContent = error.message;
+  }
+}
+
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+async function editQuestion(id){
+  const q = (window.questionData || []).find(item=>item.id===id);
+  if(!q) return;
+
+  const word = prompt("問題の漢字・単語",q.word);
+  if(word === null) return;
+
+  const front = prompt("表面のヒント",q.front_hint);
+  if(front === null) return;
+
+  const back = prompt("裏面のヒント",q.back_hint);
+  if(back === null) return;
+
+  const meaning = prompt("意味・解説",q.meaning);
+  if(meaning === null) return;
+
+  const category = prompt("カテゴリー",q.category);
+  if(category === null) return;
+
+  const setNumber = prompt("セット番号",q.set_number);
+  if(setNumber === null) return;
+
+  try{
+    await api("/api/questions/"+id,"PUT",{
+      category:category.trim(),
+      set_number:Number(setNumber),
+      display_order:q.display_order,
+      word:word.trim(),
+      front_hint:front.trim(),
+      back_hint:back.trim(),
+      meaning:meaning.trim()
+    });
+
+    alert("更新しました。");
+    await loadQuestions();
+
+  }catch(error){
+    alert(error.message);
+  }
 }
 
 async function deleteQuestion(id){
-  if(!confirm("この問題を削除しますか？"))return;
+  if(!confirm("この問題を削除しますか？")) return;
 
   try{
-    await api("/api/questions/" + id,{method:"DELETE"});
+    await api("/api/questions/"+id,"DELETE");
     await loadQuestions();
   }catch(error){
     alert(error.message);
   }
 }
 
-function resetForm(){
-  document.getElementById("editId").value = "";
-  document.getElementById("setNumber").value = 1;
-  document.getElementById("displayOrder").value = 1;
-  document.getElementById("word").value = "";
-  document.getElementById("frontHint").value = "";
-  document.getElementById("backHint").value = "";
-  document.getElementById("meaning").value = "";
-  document.getElementById("formTitle").textContent = "問題を新規登録";
-}
+window.addEventListener("DOMContentLoaded",()=>{
+  createQuestionInputs();
 
-function renderQuestions(){
-  const category = document.getElementById("filterCategory").value;
-  const set = document.getElementById("filterSet").value;
+  const saved = localStorage.getItem(STORAGE_KEY);
 
-  const filtered = questions.filter(q =>
-    (!category || q.category === category) &&
-    (!set || Number(q.set_number) === Number(set))
-  );
-
-  const list = document.getElementById("questionList");
-
-  if(!filtered.length){
-    list.innerHTML = '<div class="empty">該当する問題はありません。</div>';
-    return;
+  if(saved){
+    $("adminToken").value = saved;
+    $("savePassword").checked = true;
   }
-
-  list.innerHTML = filtered.map(q => `
-    <div class="question">
-      <div class="question-word">${escapeHTML(q.word)}</div>
-      <div class="question-info">
-        ${escapeHTML(q.category)} ／ 第${q.set_number}回 ／ ${q.display_order}問目
-      </div>
-      <div class="question-info">
-        ${escapeHTML(q.front_hint || "")} ・ ${escapeHTML(q.back_hint || "")}
-      </div>
-      <div class="question-meaning">${escapeHTML(q.meaning)}</div>
-      <div class="question-actions">
-        <button class="secondary" onclick="editQuestion(${q.id})">編集</button>
-        <button class="danger" onclick="deleteQuestion(${q.id})">削除</button>
-      </div>
-    </div>
-  `).join("");
-}
-
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[char]);
-}
+});
 </script>
 
 </body>
