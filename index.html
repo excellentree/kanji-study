@@ -115,14 +115,14 @@ button {
 
 .paper-title {
   text-align: center;
-  font-size: 19px;
+  font-size: 22px;
   font-weight: bold;
   margin-bottom: 8px;
 }
 
 .paper-instruction {
-  font-size: 13px;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.9;
   margin: 18px 0 22px;
 }
 
@@ -133,18 +133,18 @@ button {
 }
 
 .question {
-  min-height: 65px;
+  min-height: 90px;
   display: flex;
   align-items: center;
   gap: 9px;
   border-bottom: 1px solid #e5e5e5;
-  padding: 12px 2px;
+  padding: 14px 2px;
 }
 
 .question-number {
-  width: 22px;
+  width: 26px;
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: 17px;
   color: #555;
   border: none;
   background: none;
@@ -154,28 +154,30 @@ button {
 .kanji {
   display: flex;
   align-items: center;
-  gap: 2px;
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: 1px;
+  gap: 5px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 2px;
 }
 
+/* 空欄：外側の枠線なし */
+
 .blank {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 3px;
-  border: 1px solid #888;
+  min-width: 58px;
+  height: 58px;
+  padding: 0;
+  border: none;
   border-radius: 0;
-  background: #fff;
+  background: transparent;
   color: #222;
-  font-size: 19px;
+  font-size: 30px;
   font-weight: bold;
+  letter-spacing: 0;
 }
 
 .blank.revealed {
-  background: #fff8e8;
-  color: #8a6425;
-  border-color: #c4a56c;
+  background: transparent;
+  color: #222;
 }
 
 /* カタカナ一覧 */
@@ -183,27 +185,27 @@ button {
 .hint-section {
   margin-top: 30px;
   border: 1px solid #aaa;
-  padding: 16px;
+  padding: 18px;
 }
 
 .hint-title {
   text-align: center;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: bold;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .hint-list {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px 14px;
+  gap: 12px 14px;
 }
 
 .hint {
   background: #f7f7f5;
-  padding: 10px 6px;
+  padding: 13px 6px;
   text-align: center;
-  font-size: 15px;
+  font-size: 19px;
   border: 1px solid #eee;
   transition: opacity .2s;
 }
@@ -216,7 +218,7 @@ button {
 .notice {
   text-align: center;
   color: #999;
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 18px;
 }
 
@@ -227,6 +229,10 @@ button {
 
   .paper {
     padding: 22px 15px;
+  }
+
+  .kanji {
+    font-size: 30px;
   }
 }
 </style>
@@ -320,10 +326,7 @@ button {
 <script>
 
 // 四字熟語 第1回
-// before：空欄より前の文字
-// after：空欄より後の文字
-// answer：隠れている漢字二字
-// hint：カタカナのヒント
+// 動作確認用の仮問題
 
 const questions = [
   {
@@ -388,7 +391,6 @@ const questions = [
   }
 ];
 
-// カタカナ一覧の表示順
 const hintOrder = [
   3, 8, 1, 6, 0,
   9, 4, 7, 2, 5
@@ -421,7 +423,7 @@ function renderQuestions() {
   questionArea.innerHTML = "";
   hintArea.innerHTML = "";
 
-  // 問題を表示
+  // 問題一覧
   questions.forEach((q, index) => {
     const item = document.createElement("div");
     item.className = "question";
@@ -443,7 +445,6 @@ function renderQuestions() {
     const after = document.createElement("span");
     after.textContent = q.after;
 
-    // 答えの表示・非表示
     function toggleAnswer() {
       const revealed = blank.classList.toggle("revealed");
 
@@ -466,7 +467,7 @@ function renderQuestions() {
     questionArea.appendChild(item);
   });
 
-  // カタカナ一覧を表示
+  // カタカナ一覧
   hintOrder.forEach(index => {
     const hint = document.createElement("div");
     hint.className = "hint";
