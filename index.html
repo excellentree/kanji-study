@@ -1,1 +1,420 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>漢検2級 | KANJI STUDY</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f5f2;
+  color: #222;
+  font-family: sans-serif;
+}
+
+header {
+  background: #fff;
+  padding: 22px 16px;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: 2px;
+}
+
+header p {
+  margin: 6px 0 0;
+  color: #999;
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+main {
+  max-width: 680px;
+  margin: auto;
+  padding: 24px 18px 50px;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.description {
+  color: #888;
+  font-size: 13px;
+  margin: 0 0 22px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.set-list {
+  display: grid;
+  gap: 12px;
+}
+
+.set-button {
+  width: 100%;
+  padding: 20px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  font-size: 16px;
+}
+
+.set-button span {
+  color: #999;
+  font-size: 12px;
+}
+
+.back-button {
+  background: none;
+  border: none;
+  color: #777;
+  padding: 0;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+
+.paper {
+  background: white;
+  padding: 22px 18px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+}
+
+.paper-title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.paper-subtitle {
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+  margin-bottom: 24px;
+}
+
+.question {
+  padding: 16px 0;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.question-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.number {
+  font-size: 15px;
+  min-width: 22px;
+  padding-top: 3px;
+}
+
+.question-text {
+  font-size: 17px;
+  line-height: 1.9;
+  flex: 1;
+}
+
+.blank {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 5px;
+  margin: 0 2px;
+  background: #f1f1ed;
+  border-bottom: 2px solid #777;
+  font-size: 19px;
+  font-weight: bold;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.blank.revealed {
+  background: #fff8e8;
+  color: #8a6425;
+}
+
+.hints {
+  margin: 10px 0 0 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: #555;
+  font-size: 14px;
+}
+
+.hint.used {
+  color: #ccc;
+  text-decoration: line-through;
+}
+
+.hint {
+  transition: color .2s;
+}
+
+.notice {
+  text-align: center;
+  color: #999;
+  font-size: 12px;
+  margin-top: 18px;
+}
+
+@media (min-width: 600px) {
+  main {
+    padding-top: 35px;
+  }
+
+  .paper {
+    padding: 30px 36px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>漢検2級</h1>
+  <p>KANJI STUDY</p>
+</header>
+
+<main>
+
+  <!-- トップ画面 -->
+  <section id="home">
+    <h2>問題分野</h2>
+    <p class="description">学習する分野を選んでください</p>
+
+    <div class="set-list">
+      <button class="set-button" onclick="showSets()">
+        四字熟語 <span>問題セットを見る ›</span>
+      </button>
+
+      <button class="set-button" disabled>
+        誤字訂正 <span>準備中</span>
+      </button>
+
+      <button class="set-button" disabled>
+        読み <span>準備中</span>
+      </button>
+
+      <button class="set-button" disabled>
+        書き取り <span>準備中</span>
+      </button>
+
+      <button class="set-button" disabled>
+        対義語・類義語 <span>準備中</span>
+      </button>
+
+      <button class="set-button" disabled>
+        送り仮名 <span>準備中</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- セット選択 -->
+  <section id="sets" class="hidden">
+    <button class="back-button" onclick="showHome()">‹ 分野選択に戻る</button>
+
+    <h2>四字熟語</h2>
+    <p class="description">問題セットを選んでください</p>
+
+    <div class="set-list">
+      <button class="set-button" onclick="startSet()">
+        第1回 <span>全10問 ›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 問題画面 -->
+  <section id="quiz" class="hidden">
+    <button class="back-button" onclick="showSets()">‹ セット選択に戻る</button>
+
+    <div class="paper">
+      <div class="paper-title">四字熟語</div>
+      <div class="paper-subtitle">第1回　次の四字熟語を完成させなさい。</div>
+
+      <div id="questions"></div>
+    </div>
+
+    <p class="notice">番号または空欄を押すと答えが表示されます。</p>
+  </section>
+
+</main>
+
+<script>
+
+// 四字熟語 第1回
+// answer: 空欄に表示する漢字
+// hint: 答えに対応するカタカナ
+
+const questions = [
+  {
+    text: "危機一□",
+    answer: "髪",
+    hint: "ハツ"
+  },
+  {
+    text: "□心伝心",
+    answer: "以",
+    hint: "イ"
+  },
+  {
+    text: "一□一会",
+    answer: "期",
+    hint: "ゴ"
+  },
+  {
+    text: "温故□新",
+    answer: "知",
+    hint: "チ"
+  },
+  {
+    text: "□面楚歌",
+    answer: "四",
+    hint: "シ"
+  },
+  {
+    text: "異□同工",
+    answer: "曲",
+    hint: "キョク"
+  },
+  {
+    text: "□刀直入",
+    answer: "単",
+    hint: "タン"
+  },
+  {
+    text: "朝□暮改",
+    answer: "令",
+    hint: "レイ"
+  },
+  {
+    text: "自□自得",
+    answer: "業",
+    hint: "ゴウ"
+  },
+  {
+    text: "前代□聞",
+    answer: "未",
+    hint: "ミ"
+  }
+];
+
+function showHome() {
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("sets").classList.add("hidden");
+  document.getElementById("quiz").classList.add("hidden");
+}
+
+function showSets() {
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("sets").classList.remove("hidden");
+  document.getElementById("quiz").classList.add("hidden");
+}
+
+function startSet() {
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("sets").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+
+  renderQuestions();
+}
+
+function renderQuestions() {
+  const container = document.getElementById("questions");
+  container.innerHTML = "";
+
+  questions.forEach((q, index) => {
+    const item = document.createElement("div");
+    item.className = "question";
+
+    const top = document.createElement("div");
+    top.className = "question-top";
+
+    const number = document.createElement("span");
+    number.className = "number";
+    number.textContent = (index + 1) + ".";
+
+    const text = document.createElement("div");
+    text.className = "question-text";
+
+    const blank = document.createElement("button");
+    blank.className = "blank";
+    blank.textContent = "□";
+
+    function toggleAnswer() {
+      const isRevealed = blank.classList.toggle("revealed");
+
+      blank.textContent = isRevealed ? q.answer : "□";
+
+      hint.classList.toggle("used", isRevealed);
+    }
+
+    number.style.cursor = "pointer";
+    number.addEventListener("click", toggleAnswer);
+    blank.addEventListener("click", toggleAnswer);
+
+    text.textContent = q.text;
+
+    // 空欄の位置に答えボタンを配置
+    text.textContent = "";
+
+    const parts = q.text.split("□");
+
+    text.append(document.createTextNode(parts[0]));
+    text.appendChild(blank);
+    text.append(document.createTextNode(parts[1]));
+
+    top.appendChild(number);
+    top.appendChild(text);
+
+    const hintArea = document.createElement("div");
+    hintArea.className = "hints";
+
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = q.hint;
+
+    hintArea.appendChild(hint);
+
+    item.appendChild(top);
+    item.appendChild(hintArea);
+
+    container.appendChild(item);
+  });
+}
+
+</script>
+
+</body>
+</html>
+
