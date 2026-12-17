@@ -16,48 +16,101 @@ export default {
         }
       });
 
+    // CORS preflight
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders
+      });
     }
 
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 学習画面用の公開API
+    // 学習画面用APIは公開
     const isStudyApi = path.startsWith("/api/study/");
 
-    // 管理画面のAPIはパスワード必須
-    if (!isStudyApi &&
-        request.headers.get("Authorization") !==
-        `Bearer ${env.ADMIN_TOKEN}`) {
-      return json({ error: "認証に失敗しました。" }, 401);
+    // 管理画面用APIはパスワード必須
+    if (
+      !isStudyApi &&
+      request.headers.get("Authorization") !==
+        `Bearer ${env.ADMIN_TOKEN}`
+    ) {
+      return json({
+        error: "認証に失敗しました。"
+      }, 401);
     }
 
     try {
 
+      // ==================================
       // 管理画面：問題一覧
-      if (path === "/api/questions" && request.method === "GET") {
-        const result = await env.DB.prepare(
-          `SELECT * FROM questions
-           ORDER BY category, set_number, display_order`
-        ).all();
+      // ==================================
 
-        return json({ questions: result.results });
+      if (
+        path === "/api/questions" &&
+        request.method === "GET"
+      ) {
+        const result = await env.DB.prepare(`
+          SELECT *
+          FROM questions
+          ORDER BY category, set_number, display_order, id
+        `).all();
+
+        return json({
+          questions: result.results
+        });
       }
 
+      // ==================================
       // 管理画面：問題登録
-      if (path === "/api/questions" && request.method === "POST") {
+      // ==================================
+
+      if (
+        path === "/api/questions" &&
+        request.method === "POST"
+      ) {
         const q = await request.json();
+
+        const requiredFields = [
+          "category",
+          "set_number",
+          "display_order",
+          "word",
+          "front_hint",
+          "back_hint",
+          "meaning"
+        ];
+
+        for (const field of requiredFields) {
+          if (
+            q[field] === undefined ||
+            q[field] === null ||
+            String(q[field]).trim() === ""
+          ) {
+            return json({
+              error: `${field} が入力されていません。`
+            }, 400);
+          }
+        }
 
         const result = await env.DB.prepare(`
           INSERT INTO questions
-          (category, set_number, display_order, word,
-           front_hint, back_hint, meaning, is_active)
+          (
+            category,
+            set_number,
+            display_order,
+            word,
+            front_hint,
+            back_hint,
+            meaning,
+            is_active
+          )
           VALUES (?, ?, ?, ?, ?, ?, ?, 1)
         `).bind(
           q.category,
-          q.set_number,
-          q.display_order,
+          Number(q.set_number),
+          Number(q.display_order),
           q.word,
           q.front_hint,
           q.back_hint,
@@ -70,21 +123,34 @@ export default {
         });
       }
 
+      // ==================================
       // 管理画面：問題編集
-      const match = path.match(/^\/api\/questions\/(\d+)$/);
+      // ==================================
 
-      if (match && request.method === "PUT") {
+      const match = path.match(
+        /^\/api\/questions\/(\d+)$/
+      );
+
+      if (
+        match &&
+        request.method === "PUT"
+      ) {
         const q = await request.json();
 
         await env.DB.prepare(`
           UPDATE questions SET
-          category = ?, set_number = ?, display_order = ?,
-          word = ?, front_hint = ?, back_hint = ?, meaning = ?
+            category = ?,
+            set_number = ?,
+            display_order = ?,
+            word = ?,
+            front_hint = ?,
+            back_hint = ?,
+            meaning = ?
           WHERE id = ?
         `).bind(
           q.category,
-          q.set_number,
-          q.display_order,
+          Number(q.set_number),
+          Number(q.display_order),
           q.word,
           q.front_hint,
           q.back_hint,
@@ -92,24 +158,51 @@ export default {
           Number(match[1])
         ).run();
 
-        return json({ success: true });
+        return json({
+          success: true
+        });
       }
 
+      // ==================================
       // 管理画面：問題削除
-      if (match && request.method === "DELETE") {
-        await env.DB.prepare(
-          "DELETE FROM questions WHERE id = ?"
-        ).bind(Number(match[1])).run();
+      // ==================================
 
-        return json({ success: true });
+      if (
+        match &&
+        request.method === "DELETE"
+      ) {
+        await env.DB.prepare(`
+          DELETE FROM questions
+          WHERE id = ?
+        `).bind(
+          Number(match[1])
+        ).run();
+
+        return json({
+          success: true
+        });
       }
 
+      // ==================================
       // 管理画面：保存・保存解除
-      const saveMatch = path.match(/^\/api\/questions\/(\d+)\/save$/);
+      // ==================================
 
-      if (saveMatch && request.method === "PUT") {
+      const saveMatch = path.match(
+        /^\/api\/questions\/(\d+)\/save$/
+      );
+
+      if (
+        saveMatch &&
+        request.method === "PUT"
+      ) {
         const body = await request.json();
-        const isSaved = body.is_saved ? 1 : 0;
+
+        const isSaved =
+          body.is_saved === true ||
+          body.is_saved === 1 ||
+          body.is_saved === "1"
+            ? 1
+            : 0;
 
         await env.DB.prepare(`
           UPDATE questions
@@ -126,14 +219,29 @@ export default {
         });
       }
 
-      // 学習画面：優先順位に従って10問取得
-      if (path === "/api/study/questions" &&
-          request.method === "GET") {
+      // ==================================
+      // 学習画面：カテゴリー別に問題取得
+      // ==================================
+
+      if (
+        path === "/api/study/questions" &&
+        request.method === "GET"
+      ) {
+        const category =
+          url.searchParams.get("category");
+
+        if (!category) {
+          return json({
+            error: "カテゴリーが指定されていません。"
+          }, 400);
+        }
 
         const result = await env.DB.prepare(`
           SELECT *
           FROM questions
-          WHERE is_active = 1
+          WHERE
+            is_active = 1
+            AND category = ?
           ORDER BY
             is_saved DESC,
             shown_count ASC,
@@ -144,23 +252,32 @@ export default {
             last_shown_at ASC,
             RANDOM()
           LIMIT 10
-        `).all();
+        `).bind(category).all();
 
         return json({
           questions: result.results
         });
       }
 
+      // ==================================
       // 学習画面：出題履歴を記録
-      if (path === "/api/study/seen" &&
-          request.method === "POST") {
+      // ==================================
 
+      if (
+        path === "/api/study/seen" &&
+        request.method === "POST"
+      ) {
         const body = await request.json();
-        const ids = [...new Set(
-          (Array.isArray(body.ids) ? body.ids : [])
-            .map(Number)
-            .filter(id => Number.isInteger(id) && id > 0)
-        )].slice(0, 10);
+
+        const ids = [
+          ...new Set(
+            (Array.isArray(body.ids) ? body.ids : [])
+              .map(Number)
+              .filter(id =>
+                Number.isInteger(id) && id > 0
+              )
+          )
+        ].slice(0, 10);
 
         if (ids.length === 0) {
           return json({
@@ -168,14 +285,17 @@ export default {
           }, 400);
         }
 
-        const placeholders = ids.map(() => "?").join(",");
+        const placeholders = ids
+          .map(() => "?")
+          .join(",");
 
-        await env.DB.prepare(`
+        const result = await env.DB.prepare(`
           UPDATE questions
           SET
             shown_count = shown_count + 1,
             last_shown_at = CURRENT_TIMESTAMP
-          WHERE id IN (${placeholders})
+          WHERE
+            id IN (${placeholders})
             AND is_active = 1
         `).bind(...ids).run();
 
@@ -185,10 +305,20 @@ export default {
         });
       }
 
-      return json({ error: "Not found" }, 404);
+      // ==================================
+      // 該当APIなし
+      // ==================================
+
+      return json({
+        error: "Not found"
+      }, 404);
 
     } catch (error) {
-      return json({ error: error.message }, 500);
+
+      return json({
+        error: error.message || "サーバーエラーが発生しました。"
+      }, 500);
+
     }
   }
 };
