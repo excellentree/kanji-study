@@ -173,7 +173,6 @@ button {
   height: 58px;
   padding: 0;
   border: none;
-  border-radius: 0;
   background: transparent;
   color: #222;
   font-size: 30px;
@@ -348,60 +347,71 @@ button {
 
 // ==================================
 // 四字熟語データ
-// word：四字熟語
-// hint：カタカナの読み
-// meaning：意味
+// word      : 四字熟語
+// frontHint : 前半2文字の読み
+// backHint  : 後半2文字の読み
+// meaning   : 意味
 // ==================================
 
 const questions = [
   {
     word: "生生流転",
-    hint: "セイセイルテン",
+    frontHint: "ショウジョウ",
+    backHint: "ルテン",
     meaning: "万物が絶えず生まれ変わり、移り変わっていくこと。"
   },
   {
     word: "温故知新",
-    hint: "オンコチシン",
+    frontHint: "オンコ",
+    backHint: "チシン",
     meaning: "昔のことを学び、そこから新しい知識や見解を得ること。"
   },
   {
     word: "危機一髪",
-    hint: "キキイッパツ",
+    frontHint: "キキ",
+    backHint: "イッパツ",
     meaning: "危険がすぐ目の前に迫っている、非常に危ない状態。"
   },
   {
     word: "異口同音",
-    hint: "イクドウオン",
+    frontHint: "イク",
+    backHint: "ドウオン",
     meaning: "多くの人が口をそろえて同じことを言うこと。"
   },
   {
     word: "以心伝心",
-    hint: "イシンデンシン",
+    frontHint: "イシン",
+    backHint: "デンシン",
     meaning: "言葉を使わなくても、心と心で気持ちが通じ合うこと。"
   },
   {
     word: "自業自得",
-    hint: "ジゴウジトク",
+    frontHint: "ジゴウ",
+    backHint: "ジトク",
     meaning: "自分の行いの結果を自分自身が受けること。"
   },
   {
     word: "電光石火",
-    hint: "デンコウセッカ",
+    frontHint: "デンコウ",
+    backHint: "セッカ",
     meaning: "動きや変化が非常に速いこと。"
   },
   {
     word: "百発百中",
-    hint: "ヒャッパツヒャクチュウ",
+    frontHint: "ヒャッパツ",
+    backHint: "ヒャクチュウ",
     meaning: "放ったものがすべて命中すること。予想がすべて当たること。"
   },
   {
     word: "四面楚歌",
-    hint: "シメンソカ",
+    frontHint: "シメン",
+    backHint: "ソカ",
     meaning: "周囲が敵ばかりで、味方がいない孤立した状態。"
   },
   {
     word: "前代未聞",
-    hint: "ゼンダイミモン",
+    frontHint: "ゼンダイ",
+    backHint: "ミモン",
     meaning: "今までに聞いたことがないほど珍しいこと。"
   }
 ];
@@ -442,22 +452,20 @@ function startSet() {
   document.getElementById("sets").classList.add("hidden");
   document.getElementById("quiz").classList.remove("hidden");
 
-  // 問題をランダムに並べ替える
+  // 問題の順番をランダムにする
   const shuffledQuestions = shuffle(questions);
 
-  // 前半を隠す5問、後半を隠す5問を作る
+  // 前半を隠す5問、後半を隠す5問
   const hiddenSides = shuffle([
     "front", "front", "front", "front", "front",
     "back", "back", "back", "back", "back"
   ]);
 
   // 問題と隠す場所を組み合わせる
-  currentQuestions = shuffledQuestions.map((q, index) => {
-    return {
-      ...q,
-      hideSide: hiddenSides[index]
-    };
-  });
+  currentQuestions = shuffledQuestions.map((q, index) => ({
+    ...q,
+    hideSide: hiddenSides[index]
+  }));
 
   renderQuestions();
 }
@@ -485,12 +493,11 @@ function renderQuestions() {
     const kanji = document.createElement("div");
     kanji.className = "kanji";
 
-    const before = document.createElement("span");
-    const after = document.createElement("span");
-
-    // 四字熟語の前半・後半を分ける
     const firstHalf = q.word.slice(0, 2);
     const secondHalf = q.word.slice(2, 4);
+
+    const before = document.createElement("span");
+    const after = document.createElement("span");
 
     if (q.hideSide === "front") {
       before.textContent = "";
@@ -500,7 +507,7 @@ function renderQuestions() {
       after.textContent = "";
     }
 
-    // 空欄ボタン
+    // 空欄
     const blank = document.createElement("button");
     blank.className = "blank";
     blank.textContent = "□□";
@@ -521,7 +528,6 @@ function renderQuestions() {
       meaning.classList.toggle("visible", revealed);
 
       const hint = document.getElementById("hint-" + index);
-
       hint.classList.toggle("used", revealed);
     }
 
@@ -541,17 +547,19 @@ function renderQuestions() {
     questionArea.appendChild(item);
   });
 
-  // カタカナ一覧もランダムに並べ替える
-  const hintIndexes = shuffle(
-    currentQuestions.map((q, index) => index)
-  );
+  // 隠している側のカタカナだけを一覧にする
+  const hintItems = currentQuestions.map((q, index) => ({
+    index: index,
+    text: q.hideSide === "front" ? q.frontHint : q.backHint
+  }));
 
-  hintIndexes.forEach(index => {
+  // カタカナ一覧の順番もランダムにする
+  shuffle(hintItems).forEach(item => {
     const hint = document.createElement("div");
 
     hint.className = "hint";
-    hint.id = "hint-" + index;
-    hint.textContent = currentQuestions[index].hint;
+    hint.id = "hint-" + item.index;
+    hint.textContent = item.text;
 
     hintArea.appendChild(hint);
   });
