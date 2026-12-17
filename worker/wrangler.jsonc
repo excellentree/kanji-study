@@ -1,0 +1,14 @@
+
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "kanji-study-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-17",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kanji-study",
+      "database_id": "ここにデータベースID"
+    }
+  ]
+}
