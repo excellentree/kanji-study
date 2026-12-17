@@ -135,10 +135,10 @@ button {
 .question {
   min-height: 90px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   border-bottom: 1px solid #e5e5e5;
-  padding: 14px 2px;
+  padding: 18px 2px;
 }
 
 .question-number {
@@ -151,6 +151,11 @@ button {
   padding: 5px 0;
 }
 
+.question-content {
+  flex: 1;
+  min-width: 0;
+}
+
 .kanji {
   display: flex;
   align-items: center;
@@ -160,7 +165,7 @@ button {
   letter-spacing: 2px;
 }
 
-/* 空欄：外側の枠線なし */
+/* 空欄：外枠なし */
 
 .blank {
   min-width: 58px;
@@ -178,6 +183,21 @@ button {
 .blank.revealed {
   background: transparent;
   color: #222;
+}
+
+/* 意味 */
+
+.meaning {
+  display: none;
+  margin-top: 7px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: #666;
+  letter-spacing: 0;
+}
+
+.meaning.visible {
+  display: block;
 }
 
 /* カタカナ一覧 */
@@ -317,7 +337,7 @@ button {
     </div>
 
     <p class="notice">
-      問題番号または空欄を押すと答えが表示されます。
+      問題番号または空欄を押すと答えと意味が表示されます。
     </p>
   </section>
 
@@ -333,61 +353,71 @@ const questions = [
     before: "",
     after: "一鳥",
     answer: "一石",
-    hint: "イッセキ"
+    hint: "イッセキ",
+    meaning: "一つの行動で二つの利益を得ること。"
   },
   {
     before: "温故",
     after: "",
     answer: "知新",
-    hint: "チシン"
+    hint: "チシン",
+    meaning: "昔のことを学び、そこから新しい知識や見解を得ること。"
   },
   {
     before: "危機",
     after: "",
     answer: "一髪",
-    hint: "イッパツ"
+    hint: "イッパツ",
+    meaning: "危険がすぐ目の前に迫っていること。"
   },
   {
     before: "",
     after: "同音",
     answer: "異口",
-    hint: "イク"
+    hint: "イク",
+    meaning: "多くの人が口をそろえて同じことを言うこと。"
   },
   {
     before: "",
     after: "伝心",
     answer: "以心",
-    hint: "イシン"
+    hint: "イシン",
+    meaning: "言葉を使わなくても、心と心で気持ちが通じ合うこと。"
   },
   {
     before: "自業",
     after: "",
     answer: "自得",
-    hint: "ジトク"
+    hint: "ジトク",
+    meaning: "自分の行いの結果を自分自身が受けること。"
   },
   {
     before: "",
     after: "石火",
     answer: "電光",
-    hint: "デンコウ"
+    hint: "デンコウ",
+    meaning: "動きや変化が非常に速いこと。"
   },
   {
     before: "百発",
     after: "",
     answer: "百中",
-    hint: "ヒャクチュウ"
+    hint: "ヒャクチュウ",
+    meaning: "放ったものがすべて命中すること。転じて、予想がすべて当たること。"
   },
   {
     before: "",
     after: "楚歌",
     answer: "四面",
-    hint: "シメン"
+    hint: "シメン",
+    meaning: "周囲が敵ばかりで、味方がいない孤立した状態。"
   },
   {
     before: "前代",
     after: "",
     answer: "未聞",
-    hint: "ミモン"
+    hint: "ミモン",
+    meaning: "今までに聞いたことがないほど珍しいこと。"
   }
 ];
 
@@ -432,6 +462,9 @@ function renderQuestions() {
     number.className = "question-number";
     number.textContent = (index + 1) + ".";
 
+    const content = document.createElement("div");
+    content.className = "question-content";
+
     const kanji = document.createElement("div");
     kanji.className = "kanji";
 
@@ -445,10 +478,16 @@ function renderQuestions() {
     const after = document.createElement("span");
     after.textContent = q.after;
 
+    const meaning = document.createElement("div");
+    meaning.className = "meaning";
+    meaning.textContent = q.meaning;
+
     function toggleAnswer() {
       const revealed = blank.classList.toggle("revealed");
 
       blank.textContent = revealed ? q.answer : "□□";
+
+      meaning.classList.toggle("visible", revealed);
 
       const hint = document.getElementById("hint-" + index);
       hint.classList.toggle("used", revealed);
@@ -461,8 +500,11 @@ function renderQuestions() {
     kanji.appendChild(blank);
     kanji.appendChild(after);
 
+    content.appendChild(kanji);
+    content.appendChild(meaning);
+
     item.appendChild(number);
-    item.appendChild(kanji);
+    item.appendChild(content);
 
     questionArea.appendChild(item);
   });
