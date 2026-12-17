@@ -410,10 +410,10 @@ async function loadSets(){
 
     const sets=result.sets||[];
 
-    // 10問そろっているセットだけ表示
+    // 10問セットだけ表示
     const completeSets=sets.filter(
-      set=>Number(set.question_count)===10
-    );
+  set=>Number(set.question_count)>=10
+);
 
     completeSets.forEach(set=>{
 
