@@ -8,252 +8,242 @@
 <title>漢検2級 | KANJI STUDY</title>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:#f5f5f2;
+  color:#222;
+  font-family:sans-serif;
 }
 
-body {
-  margin: 0;
-  background: #f5f5f2;
-  color: #222;
-  font-family: sans-serif;
+header{
+  background:#fff;
+  padding:22px 16px;
+  text-align:center;
+  border-bottom:1px solid #ddd;
 }
 
-header {
-  background: #fff;
-  padding: 22px 16px;
-  text-align: center;
-  border-bottom: 1px solid #ddd;
+header h1{
+  margin:0;
+  font-size:27px;
+  letter-spacing:2px;
 }
 
-header h1 {
-  margin: 0;
-  font-size: 27px;
-  letter-spacing: 2px;
+header p{
+  margin:6px 0 0;
+  color:#999;
+  font-size:11px;
+  letter-spacing:3px;
 }
 
-header p {
-  margin: 6px 0 0;
-  color: #999;
-  font-size: 11px;
-  letter-spacing: 3px;
+main{
+  max-width:720px;
+  margin:auto;
+  padding:24px 18px 50px;
 }
 
-main {
-  max-width: 720px;
-  margin: auto;
-  padding: 24px 18px 50px;
+h2{
+  font-size:20px;
+  margin:0 0 8px;
 }
 
-h2 {
-  font-size: 20px;
-  margin: 0 0 8px;
+.description{
+  color:#888;
+  font-size:13px;
+  margin:0 0 22px;
 }
 
-.description {
-  color: #888;
-  font-size: 13px;
-  margin: 0 0 22px;
+.hidden{display:none!important}
+
+button{
+  font:inherit;
+  -webkit-appearance:none;
+  appearance:none;
+  cursor:pointer;
 }
 
-.hidden {
-  display: none !important;
+.set-list{
+  display:grid;
+  gap:12px;
 }
 
-button {
-  font: inherit;
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: pointer;
+.set-button{
+  width:100%;
+  padding:20px;
+  background:#fff;
+  border:1px solid #ddd;
+  border-radius:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  text-align:left;
+  font-size:16px;
+  color:#222;
 }
 
-.set-list {
-  display: grid;
-  gap: 12px;
+.set-button span{
+  color:#999;
+  font-size:12px;
 }
 
-.set-button {
-  width: 100%;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  text-align: left;
-  font-size: 16px;
-  color: #222;
+.set-button:disabled{
+  color:#bbb;
+  cursor:default;
 }
 
-.set-button span {
-  color: #999;
-  font-size: 12px;
-}
-
-.set-button:disabled {
-  color: #bbb;
-  cursor: default;
-}
-
-.back-button {
-  background: none;
-  border: none;
-  color: #777;
-  padding: 0;
-  margin-bottom: 22px;
-  font-size: 14px;
+.back-button{
+  background:none;
+  border:none;
+  color:#777;
+  padding:0;
+  margin-bottom:22px;
+  font-size:14px;
 }
 
 /* 問題用紙 */
 
-.paper {
-  background: white;
-  padding: 24px 18px;
-  border: 1px solid #ddd;
+.paper{
+  background:white;
+  padding:24px 18px;
+  border:1px solid #ddd;
 }
 
-.paper-title {
-  text-align: center;
-  font-size: 22px;
-  font-weight: bold;
-  margin-bottom: 8px;
+.paper-title{
+  text-align:center;
+  font-size:22px;
+  font-weight:bold;
+  margin-bottom:8px;
 }
 
-.paper-instruction {
-  font-size: 15px;
-  line-height: 1.9;
-  margin: 18px 0 22px;
+.paper-instruction{
+  font-size:15px;
+  line-height:1.9;
+  margin:18px 0 22px;
 }
 
-.question-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 20px;
+.question-list{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0 20px;
 }
 
-.question {
-  min-height: 90px;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  border-bottom: 1px solid #e5e5e5;
-  padding: 18px 2px;
+.question{
+  min-height:90px;
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  border-bottom:1px solid #e5e5e5;
+  padding:18px 2px;
 }
 
-.question-number {
-  width: 26px;
-  flex-shrink: 0;
-  font-size: 17px;
-  color: #555;
-  border: none;
-  background: none;
-  padding: 5px 0;
+.question-number{
+  width:26px;
+  flex-shrink:0;
+  font-size:17px;
+  color:#555;
+  border:none;
+  background:none;
+  padding:5px 0;
 }
 
-.question-content {
-  flex: 1;
-  min-width: 0;
+.question-content{
+  flex:1;
+  min-width:0;
 }
 
-.kanji {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  white-space: nowrap;
+.kanji{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:30px;
+  font-weight:600;
+  letter-spacing:2px;
+  white-space:nowrap;
 }
 
-/* 空欄 */
-
-.blank {
-  min-width: 58px;
-  height: 58px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #222;
-  font-size: 30px;
-  font-weight: bold;
-  letter-spacing: 0;
+.blank{
+  min-width:58px;
+  height:58px;
+  padding:0;
+  border:none;
+  background:transparent;
+  color:#222;
+  font-size:30px;
+  font-weight:bold;
+  letter-spacing:0;
 }
 
-.blank.revealed {
-  background: transparent;
-  color: #222;
+.blank.revealed{
+  background:transparent;
+  color:#222;
 }
 
-/* 意味 */
-
-.meaning {
-  display: none;
-  margin-top: 7px;
-  font-size: 16px;
-  line-height: 1.8;
-  color: #666;
-  letter-spacing: 0;
+.meaning{
+  display:none;
+  margin-top:7px;
+  font-size:16px;
+  line-height:1.8;
+  color:#666;
+  letter-spacing:0;
 }
 
-.meaning.visible {
-  display: block;
-}
+.meaning.visible{display:block}
 
 /* カタカナ一覧 */
 
-.hint-section {
-  margin-top: 30px;
-  border: 1px solid #aaa;
-  padding: 18px;
+.hint-section{
+  margin-top:30px;
+  border:1px solid #aaa;
+  padding:18px;
 }
 
-.hint-title {
-  text-align: center;
-  font-size: 17px;
-  font-weight: bold;
-  margin-bottom: 16px;
+.hint-title{
+  text-align:center;
+  font-size:17px;
+  font-weight:bold;
+  margin-bottom:16px;
 }
 
-.hint-list {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px 14px;
+.hint-list{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px 14px;
 }
 
-.hint {
-  background: #f7f7f5;
-  padding: 13px 6px;
-  text-align: center;
-  font-size: 19px;
-  border: 1px solid #eee;
-  transition: opacity .2s;
+.hint{
+  background:#f7f7f5;
+  padding:13px 6px;
+  text-align:center;
+  font-size:19px;
+  border:1px solid #eee;
+  transition:opacity .2s;
 }
 
-.hint.used {
-  opacity: .22;
-  text-decoration: line-through;
+.hint.used{
+  opacity:.22;
+  text-decoration:line-through;
 }
 
-.notice {
-  text-align: center;
-  color: #999;
-  font-size: 13px;
-  margin-top: 18px;
+.notice{
+  text-align:center;
+  color:#999;
+  font-size:13px;
+  margin-top:18px;
 }
 
-@media (max-width: 420px) {
-  .question-list {
-    grid-template-columns: 1fr;
-  }
+.status{
+  text-align:center;
+  color:#888;
+  font-size:14px;
+  line-height:1.8;
+  margin:20px 0;
+}
 
-  .paper {
-    padding: 22px 15px;
-  }
-
-  .kanji {
-    font-size: 30px;
-  }
+@media(max-width:420px){
+  .question-list{grid-template-columns:1fr}
+  .paper{padding:22px 15px}
+  .kanji{font-size:30px}
 }
 </style>
 </head>
@@ -306,13 +296,15 @@ button {
     </button>
 
     <h2>四字熟語</h2>
-    <p class="description">問題セットを選んでください</p>
+    <p class="description">登録された問題から自動で選びます</p>
 
     <div class="set-list">
-      <button class="set-button" onclick="startSet()">
-        第1回 <span>全10問</span>
+      <button id="startButton" class="set-button" onclick="startSet()">
+        学習を始める <span>最大10問 ›</span>
       </button>
     </div>
+
+    <div id="setStatus" class="status"></div>
   </section>
 
   <!-- 問題画面 -->
@@ -346,193 +338,239 @@ button {
 <script>
 
 // ==================================
-// 四字熟語データ
-// word      : 四字熟語
-// frontHint : 前半2文字の読み
-// backHint  : 後半2文字の読み
-// meaning   : 意味
+// Cloudflare Worker API
 // ==================================
 
-const questions = [
-  {
-    word: "生生流転",
-    frontHint: "ショウジョウ",
-    backHint: "ルテン",
-    meaning: "万物が絶えず生まれ変わり、移り変わっていくこと。"
-  },
-  {
-    word: "温故知新",
-    frontHint: "オンコ",
-    backHint: "チシン",
-    meaning: "昔のことを学び、そこから新しい知識や見解を得ること。"
-  },
-  {
-    word: "危機一髪",
-    frontHint: "キキ",
-    backHint: "イッパツ",
-    meaning: "危険がすぐ目の前に迫っている、非常に危ない状態。"
-  },
-  {
-    word: "異口同音",
-    frontHint: "イク",
-    backHint: "ドウオン",
-    meaning: "多くの人が口をそろえて同じことを言うこと。"
-  },
-  {
-    word: "以心伝心",
-    frontHint: "イシン",
-    backHint: "デンシン",
-    meaning: "言葉を使わなくても、心と心で気持ちが通じ合うこと。"
-  },
-  {
-    word: "自業自得",
-    frontHint: "ジゴウ",
-    backHint: "ジトク",
-    meaning: "自分の行いの結果を自分自身が受けること。"
-  },
-  {
-    word: "電光石火",
-    frontHint: "デンコウ",
-    backHint: "セッカ",
-    meaning: "動きや変化が非常に速いこと。"
-  },
-  {
-    word: "百発百中",
-    frontHint: "ヒャッパツ",
-    backHint: "ヒャクチュウ",
-    meaning: "放ったものがすべて命中すること。予想がすべて当たること。"
-  },
-  {
-    word: "四面楚歌",
-    frontHint: "シメン",
-    backHint: "ソカ",
-    meaning: "周囲が敵ばかりで、味方がいない孤立した状態。"
-  },
-  {
-    word: "前代未聞",
-    frontHint: "ゼンダイ",
-    backHint: "ミモン",
-    meaning: "今までに聞いたことがないほど珍しいこと。"
-  }
-];
+const API_URL =
+  "https://kanjistudyapi.excellentree-55.workers.dev";
 
-// 今回の出題データ
+const CATEGORY = "四字熟語";
+
 let currentQuestions = [];
 
+// ==================================
 // 配列をランダムに並び替える
-function shuffle(array) {
-  const result = [...array];
+// ==================================
 
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+function shuffle(array){
+  const result=[...array];
 
-    [result[i], result[j]] = [result[j], result[i]];
+  for(let i=result.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
   }
 
   return result;
 }
 
-// トップ画面
-function showHome() {
+// ==================================
+// 画面切り替え
+// ==================================
+
+function showHome(){
   document.getElementById("home").classList.remove("hidden");
   document.getElementById("sets").classList.add("hidden");
   document.getElementById("quiz").classList.add("hidden");
 }
 
-// セット選択画面
-function showSets() {
+function showSets(){
   document.getElementById("home").classList.add("hidden");
   document.getElementById("sets").classList.remove("hidden");
   document.getElementById("quiz").classList.add("hidden");
 }
 
-// セット開始
-function startSet() {
+function showQuiz(){
   document.getElementById("home").classList.add("hidden");
   document.getElementById("sets").classList.add("hidden");
   document.getElementById("quiz").classList.remove("hidden");
-
-  // 問題の順番をランダムにする
-  const shuffledQuestions = shuffle(questions);
-
-  // 前半を隠す5問、後半を隠す5問
-  const hiddenSides = shuffle([
-    "front", "front", "front", "front", "front",
-    "back", "back", "back", "back", "back"
-  ]);
-
-  // 問題と隠す場所を組み合わせる
-  currentQuestions = shuffledQuestions.map((q, index) => ({
-    ...q,
-    hideSide: hiddenSides[index]
-  }));
-
-  renderQuestions();
 }
 
-// 問題を表示
-function renderQuestions() {
-  const questionArea = document.getElementById("questions");
-  const hintArea = document.getElementById("hints");
+// ==================================
+// D1から問題を取得
+// ==================================
 
-  questionArea.innerHTML = "";
-  hintArea.innerHTML = "";
+async function fetchQuestions(){
+
+  const response=await fetch(
+    API_URL+"/api/study/questions?category="+
+    encodeURIComponent(CATEGORY)
+  );
+
+  const result=await response.json();
+
+  if(!response.ok){
+    throw new Error(
+      result.error||"問題を取得できませんでした。"
+    );
+  }
+
+  return result.questions||[];
+}
+
+// ==================================
+// 出題履歴をD1に記録
+// ==================================
+
+async function recordQuestions(questions){
+
+  const ids=questions
+    .map(q=>Number(q.id))
+    .filter(id=>Number.isInteger(id)&&id>0);
+
+  if(ids.length===0)return;
+
+  const response=await fetch(
+    API_URL+"/api/study/seen",
+    {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({ids})
+    }
+  );
+
+  const result=await response.json();
+
+  if(!response.ok){
+    throw new Error(
+      result.error||"出題履歴を保存できませんでした。"
+    );
+  }
+}
+
+// ==================================
+// セット開始
+// ==================================
+
+async function startSet(){
+
+  const button=document.getElementById("startButton");
+  const status=document.getElementById("setStatus");
+
+  button.disabled=true;
+  status.textContent="問題を読み込んでいます...";
+
+  try{
+
+    // D1から優先順位に従って問題を取得
+    const selected=await fetchQuestions();
+
+    if(selected.length===0){
+      status.textContent=
+        "このカテゴリーには、まだ問題が登録されていません。";
+      return;
+    }
+
+    // 出題順をランダムにする
+    const shuffledQuestions=shuffle(selected);
+
+    // 前半・後半の隠し方をバランスよくランダムにする
+    const hiddenSides=[];
+
+    for(let i=0;i<shuffledQuestions.length;i++){
+      hiddenSides.push(i%2===0?"front":"back");
+    }
+
+    const shuffledSides=shuffle(hiddenSides);
+
+    currentQuestions=shuffledQuestions.map((q,index)=>({
+      ...q,
+      hideSide:shuffledSides[index]
+    }));
+
+    // 出題履歴を記録
+    await recordQuestions(currentQuestions);
+
+    renderQuestions();
+    showQuiz();
+
+    status.textContent="";
+
+  }catch(error){
+
+    status.textContent=
+      "読み込みエラー："+error.message;
+
+  }finally{
+
+    button.disabled=false;
+
+  }
+}
+
+// ==================================
+// 問題を表示
+// ==================================
+
+function renderQuestions(){
+
+  const questionArea=document.getElementById("questions");
+  const hintArea=document.getElementById("hints");
+
+  questionArea.innerHTML="";
+  hintArea.innerHTML="";
 
   // 問題一覧
-  currentQuestions.forEach((q, index) => {
-    const item = document.createElement("div");
-    item.className = "question";
+  currentQuestions.forEach((q,index)=>{
 
-    const number = document.createElement("button");
-    number.className = "question-number";
-    number.textContent = (index + 1) + ".";
+    const item=document.createElement("div");
+    item.className="question";
 
-    const content = document.createElement("div");
-    content.className = "question-content";
+    const number=document.createElement("button");
+    number.className="question-number";
+    number.textContent=(index+1)+".";
 
-    const kanji = document.createElement("div");
-    kanji.className = "kanji";
+    const content=document.createElement("div");
+    content.className="question-content";
 
-    const firstHalf = q.word.slice(0, 2);
-    const secondHalf = q.word.slice(2, 4);
+    const kanji=document.createElement("div");
+    kanji.className="kanji";
 
-    const before = document.createElement("span");
-    const after = document.createElement("span");
+    const firstHalf=q.word.slice(0,2);
+    const secondHalf=q.word.slice(2,4);
 
-    if (q.hideSide === "front") {
-      before.textContent = "";
-      after.textContent = secondHalf;
-    } else {
-      before.textContent = firstHalf;
-      after.textContent = "";
+    const before=document.createElement("span");
+    const after=document.createElement("span");
+
+    if(q.hideSide==="front"){
+      before.textContent="";
+      after.textContent=secondHalf;
+    }else{
+      before.textContent=firstHalf;
+      after.textContent="";
     }
 
     // 空欄
-    const blank = document.createElement("button");
-    blank.className = "blank";
-    blank.textContent = "□□";
+    const blank=document.createElement("button");
+    blank.className="blank";
+    blank.textContent="□□";
 
     // 意味
-    const meaning = document.createElement("div");
-    meaning.className = "meaning";
-    meaning.textContent = q.meaning;
+    const meaning=document.createElement("div");
+    meaning.className="meaning";
+    meaning.textContent=q.meaning;
 
-    // 答えを表示・非表示
-    function toggleAnswer() {
-      const revealed = blank.classList.toggle("revealed");
+    // 答えの表示・非表示
+    function toggleAnswer(){
 
-      blank.textContent = revealed
-        ? (q.hideSide === "front" ? firstHalf : secondHalf)
-        : "□□";
+      const revealed=blank.classList.toggle("revealed");
 
-      meaning.classList.toggle("visible", revealed);
+      blank.textContent=revealed
+        ?(q.hideSide==="front"?firstHalf:secondHalf)
+        :"□□";
 
-      const hint = document.getElementById("hint-" + index);
-      hint.classList.toggle("used", revealed);
+      meaning.classList.toggle("visible",revealed);
+
+      const hint=document.getElementById("hint-"+index);
+
+      if(hint){
+        hint.classList.toggle("used",revealed);
+      }
     }
 
-    blank.addEventListener("click", toggleAnswer);
-    number.addEventListener("click", toggleAnswer);
+    blank.addEventListener("click",toggleAnswer);
+    number.addEventListener("click",toggleAnswer);
 
     kanji.appendChild(before);
     kanji.appendChild(blank);
@@ -545,24 +583,30 @@ function renderQuestions() {
     item.appendChild(content);
 
     questionArea.appendChild(item);
+
   });
 
-  // 隠している側のカタカナだけを一覧にする
-  const hintItems = currentQuestions.map((q, index) => ({
-    index: index,
-    text: q.hideSide === "front" ? q.frontHint : q.backHint
+  // カタカナ一覧
+  const hintItems=currentQuestions.map((q,index)=>({
+    index,
+    text:q.hideSide==="front"
+      ?q.front_hint
+      :q.back_hint
   }));
 
-  // カタカナ一覧の順番もランダムにする
-  shuffle(hintItems).forEach(item => {
-    const hint = document.createElement("div");
+  // カタカナ一覧もランダムにする
+  shuffle(hintItems).forEach(item=>{
 
-    hint.className = "hint";
-    hint.id = "hint-" + item.index;
-    hint.textContent = item.text;
+    const hint=document.createElement("div");
+
+    hint.className="hint";
+    hint.id="hint-"+item.index;
+    hint.textContent=item.text;
 
     hintArea.appendChild(hint);
+
   });
+
 }
 
 </script>
