@@ -163,9 +163,10 @@ button {
   font-size: 30px;
   font-weight: 600;
   letter-spacing: 2px;
+  white-space: nowrap;
 }
 
-/* 空欄：外枠なし */
+/* 空欄 */
 
 .blank {
   min-width: 58px;
@@ -310,7 +311,7 @@ button {
 
     <div class="set-list">
       <button class="set-button" onclick="startSet()">
-        第1回 <span>全10問 ›</span>
+        第1回 <span>全10問</span>
       </button>
     </div>
   </section>
@@ -345,107 +346,123 @@ button {
 
 <script>
 
-// 四字熟語 第1回
-// 動作確認用の仮問題
+// ==================================
+// 四字熟語データ
+// word：四字熟語
+// hint：カタカナの読み
+// meaning：意味
+// ==================================
 
 const questions = [
   {
-    before: "",
-    after: "一鳥",
-    answer: "一石",
-    hint: "イッセキ",
-    meaning: "一つの行動で二つの利益を得ること。"
+    word: "生生流転",
+    hint: "セイセイルテン",
+    meaning: "万物が絶えず生まれ変わり、移り変わっていくこと。"
   },
   {
-    before: "温故",
-    after: "",
-    answer: "知新",
-    hint: "チシン",
+    word: "温故知新",
+    hint: "オンコチシン",
     meaning: "昔のことを学び、そこから新しい知識や見解を得ること。"
   },
   {
-    before: "危機",
-    after: "",
-    answer: "一髪",
-    hint: "イッパツ",
-    meaning: "危険がすぐ目の前に迫っていること。"
+    word: "危機一髪",
+    hint: "キキイッパツ",
+    meaning: "危険がすぐ目の前に迫っている、非常に危ない状態。"
   },
   {
-    before: "",
-    after: "同音",
-    answer: "異口",
-    hint: "イク",
+    word: "異口同音",
+    hint: "イクドウオン",
     meaning: "多くの人が口をそろえて同じことを言うこと。"
   },
   {
-    before: "",
-    after: "伝心",
-    answer: "以心",
-    hint: "イシン",
+    word: "以心伝心",
+    hint: "イシンデンシン",
     meaning: "言葉を使わなくても、心と心で気持ちが通じ合うこと。"
   },
   {
-    before: "自業",
-    after: "",
-    answer: "自得",
-    hint: "ジトク",
+    word: "自業自得",
+    hint: "ジゴウジトク",
     meaning: "自分の行いの結果を自分自身が受けること。"
   },
   {
-    before: "",
-    after: "石火",
-    answer: "電光",
-    hint: "デンコウ",
+    word: "電光石火",
+    hint: "デンコウセッカ",
     meaning: "動きや変化が非常に速いこと。"
   },
   {
-    before: "百発",
-    after: "",
-    answer: "百中",
-    hint: "ヒャクチュウ",
-    meaning: "放ったものがすべて命中すること。転じて、予想がすべて当たること。"
+    word: "百発百中",
+    hint: "ヒャッパツヒャクチュウ",
+    meaning: "放ったものがすべて命中すること。予想がすべて当たること。"
   },
   {
-    before: "",
-    after: "楚歌",
-    answer: "四面",
-    hint: "シメン",
+    word: "四面楚歌",
+    hint: "シメンソカ",
     meaning: "周囲が敵ばかりで、味方がいない孤立した状態。"
   },
   {
-    before: "前代",
-    after: "",
-    answer: "未聞",
-    hint: "ミモン",
+    word: "前代未聞",
+    hint: "ゼンダイミモン",
     meaning: "今までに聞いたことがないほど珍しいこと。"
   }
 ];
 
-const hintOrder = [
-  3, 8, 1, 6, 0,
-  9, 4, 7, 2, 5
-];
+// 今回の出題データ
+let currentQuestions = [];
 
+// 配列をランダムに並び替える
+function shuffle(array) {
+  const result = [...array];
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+
+  return result;
+}
+
+// トップ画面
 function showHome() {
   document.getElementById("home").classList.remove("hidden");
   document.getElementById("sets").classList.add("hidden");
   document.getElementById("quiz").classList.add("hidden");
 }
 
+// セット選択画面
 function showSets() {
   document.getElementById("home").classList.add("hidden");
   document.getElementById("sets").classList.remove("hidden");
   document.getElementById("quiz").classList.add("hidden");
 }
 
+// セット開始
 function startSet() {
   document.getElementById("home").classList.add("hidden");
   document.getElementById("sets").classList.add("hidden");
   document.getElementById("quiz").classList.remove("hidden");
 
+  // 問題をランダムに並べ替える
+  const shuffledQuestions = shuffle(questions);
+
+  // 前半を隠す5問、後半を隠す5問を作る
+  const hiddenSides = shuffle([
+    "front", "front", "front", "front", "front",
+    "back", "back", "back", "back", "back"
+  ]);
+
+  // 問題と隠す場所を組み合わせる
+  currentQuestions = shuffledQuestions.map((q, index) => {
+    return {
+      ...q,
+      hideSide: hiddenSides[index]
+    };
+  });
+
   renderQuestions();
 }
 
+// 問題を表示
 function renderQuestions() {
   const questionArea = document.getElementById("questions");
   const hintArea = document.getElementById("hints");
@@ -454,7 +471,7 @@ function renderQuestions() {
   hintArea.innerHTML = "";
 
   // 問題一覧
-  questions.forEach((q, index) => {
+  currentQuestions.forEach((q, index) => {
     const item = document.createElement("div");
     item.className = "question";
 
@@ -469,27 +486,42 @@ function renderQuestions() {
     kanji.className = "kanji";
 
     const before = document.createElement("span");
-    before.textContent = q.before;
+    const after = document.createElement("span");
 
+    // 四字熟語の前半・後半を分ける
+    const firstHalf = q.word.slice(0, 2);
+    const secondHalf = q.word.slice(2, 4);
+
+    if (q.hideSide === "front") {
+      before.textContent = "";
+      after.textContent = secondHalf;
+    } else {
+      before.textContent = firstHalf;
+      after.textContent = "";
+    }
+
+    // 空欄ボタン
     const blank = document.createElement("button");
     blank.className = "blank";
     blank.textContent = "□□";
 
-    const after = document.createElement("span");
-    after.textContent = q.after;
-
+    // 意味
     const meaning = document.createElement("div");
     meaning.className = "meaning";
     meaning.textContent = q.meaning;
 
+    // 答えを表示・非表示
     function toggleAnswer() {
       const revealed = blank.classList.toggle("revealed");
 
-      blank.textContent = revealed ? q.answer : "□□";
+      blank.textContent = revealed
+        ? (q.hideSide === "front" ? firstHalf : secondHalf)
+        : "□□";
 
       meaning.classList.toggle("visible", revealed);
 
       const hint = document.getElementById("hint-" + index);
+
       hint.classList.toggle("used", revealed);
     }
 
@@ -509,12 +541,17 @@ function renderQuestions() {
     questionArea.appendChild(item);
   });
 
-  // カタカナ一覧
-  hintOrder.forEach(index => {
+  // カタカナ一覧もランダムに並べ替える
+  const hintIndexes = shuffle(
+    currentQuestions.map((q, index) => index)
+  );
+
+  hintIndexes.forEach(index => {
     const hint = document.createElement("div");
+
     hint.className = "hint";
     hint.id = "hint-" + index;
-    hint.textContent = questions[index].hint;
+    hint.textContent = currentQuestions[index].hint;
 
     hintArea.appendChild(hint);
   });
