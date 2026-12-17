@@ -43,10 +43,7 @@ main{
   padding:24px 18px 50px;
 }
 
-h2{
-  font-size:20px;
-  margin:0 0 8px;
-}
+h2{font-size:20px;margin:0 0 8px}
 
 .description{
   color:#888;
@@ -63,10 +60,7 @@ button{
   cursor:pointer;
 }
 
-.set-list{
-  display:grid;
-  gap:12px;
-}
+.set-list{display:grid;gap:12px}
 
 .set-button{
   width:100%;
@@ -82,15 +76,8 @@ button{
   color:#222;
 }
 
-.set-button span{
-  color:#999;
-  font-size:12px;
-}
-
-.set-button:disabled{
-  color:#bbb;
-  cursor:default;
-}
+.set-button span{color:#999;font-size:12px}
+.set-button:disabled{color:#bbb;cursor:default}
 
 .back-button{
   background:none;
@@ -151,6 +138,31 @@ button{
   flex:1;
   min-width:0;
 }
+
+.question-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:5px;
+}
+
+.save-button{
+  flex-shrink:0;
+  border:1px solid #ddd;
+  background:#fff;
+  color:#888;
+  border-radius:7px;
+  padding:5px 9px;
+  font-size:18px;
+}
+
+.save-button.saved{
+  color:#a17a16;
+  background:#fff7df;
+  border-color:#e2c879;
+}
+
+.save-button:disabled{opacity:.5}
 
 .kanji{
   display:flex;
@@ -257,89 +269,83 @@ button{
 
 <main>
 
-  <!-- トップ画面 -->
-  <section id="home">
-    <h2>問題分野</h2>
-    <p class="description">学習する分野を選んでください</p>
+<section id="home">
+  <h2>問題分野</h2>
+  <p class="description">学習する分野を選んでください</p>
 
-    <div class="set-list">
-      <button class="set-button" onclick="showSets()">
-        四字熟語 <span>問題セットを見る ›</span>
-      </button>
-
-      <button class="set-button" disabled>
-        誤字訂正 <span>準備中</span>
-      </button>
-
-      <button class="set-button" disabled>
-        読み <span>準備中</span>
-      </button>
-
-      <button class="set-button" disabled>
-        書き取り <span>準備中</span>
-      </button>
-
-      <button class="set-button" disabled>
-        対義語・類義語 <span>準備中</span>
-      </button>
-
-      <button class="set-button" disabled>
-        送り仮名 <span>準備中</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- セット選択 -->
-  <section id="sets" class="hidden">
-    <button class="back-button" onclick="showHome()">
-      ‹ 分野選択に戻る
+  <div class="set-list">
+    <button class="set-button" onclick="showSets()">
+      四字熟語 <span>問題セットを見る ›</span>
     </button>
 
-    <h2>四字熟語</h2>
-    <p class="description">登録された問題から自動で選びます</p>
-
-    <div class="set-list">
-      <button id="startButton" class="set-button" onclick="startSet()">
-        学習を始める <span>最大10問 ›</span>
-      </button>
-    </div>
-
-    <div id="setStatus" class="status"></div>
-  </section>
-
-  <!-- 問題画面 -->
-  <section id="quiz" class="hidden">
-    <button class="back-button" onclick="showSets()">
-      ‹ セット選択に戻る
+    <button class="set-button" disabled>
+      誤字訂正 <span>準備中</span>
     </button>
 
-    <div class="paper">
-      <div class="paper-title">四字熟語</div>
+    <button class="set-button" disabled>
+      読み <span>準備中</span>
+    </button>
 
-      <div class="paper-instruction">
-        次の四字熟語の□に入る漢字二字を、下のカタカナ一覧を参考にして答えなさい。
-      </div>
+    <button class="set-button" disabled>
+      書き取り <span>準備中</span>
+    </button>
 
-      <div id="questions" class="question-list"></div>
+    <button class="set-button" disabled>
+      対義語・類義語 <span>準備中</span>
+    </button>
 
-      <div class="hint-section">
-        <div class="hint-title">【カタカナ一覧】</div>
-        <div id="hints" class="hint-list"></div>
-      </div>
+    <button class="set-button" disabled>
+      送り仮名 <span>準備中</span>
+    </button>
+  </div>
+</section>
+
+<section id="sets" class="hidden">
+  <button class="back-button" onclick="showHome()">
+    ‹ 分野選択に戻る
+  </button>
+
+  <h2>四字熟語</h2>
+  <p class="description">登録された問題から自動で選びます</p>
+
+  <div class="set-list">
+    <button id="startButton" class="set-button" onclick="startSet()">
+      学習を始める <span>最大10問 ›</span>
+    </button>
+  </div>
+
+  <div id="setStatus" class="status"></div>
+</section>
+
+<section id="quiz" class="hidden">
+  <button class="back-button" onclick="showSets()">
+    ‹ セット選択に戻る
+  </button>
+
+  <div class="paper">
+    <div class="paper-title">四字熟語</div>
+
+    <div class="paper-instruction">
+      次の四字熟語の□に入る漢字二字を、下のカタカナ一覧を参考にして答えなさい。
     </div>
 
-    <p class="notice">
-      問題番号または空欄を押すと答えと意味が表示されます。
-    </p>
-  </section>
+    <div id="questions" class="question-list"></div>
+
+    <div class="hint-section">
+      <div class="hint-title">【カタカナ一覧】</div>
+      <div id="hints" class="hint-list"></div>
+    </div>
+  </div>
+
+  <p class="notice">
+    問題番号または空欄を押すと答えと意味が表示されます。
+    ☆を押すと保存できます。
+  </p>
+</section>
 
 </main>
 
 <script>
-
-// ==================================
-// Cloudflare Worker API
-// ==================================
 
 const API_URL =
   "https://kanjistudyapi.excellentree-55.workers.dev";
@@ -347,10 +353,6 @@ const API_URL =
 const CATEGORY = "四字熟語";
 
 let currentQuestions = [];
-
-// ==================================
-// 配列をランダムに並び替える
-// ==================================
 
 function shuffle(array){
   const result=[...array];
@@ -362,10 +364,6 @@ function shuffle(array){
 
   return result;
 }
-
-// ==================================
-// 画面切り替え
-// ==================================
 
 function showHome(){
   document.getElementById("home").classList.remove("hidden");
@@ -385,10 +383,7 @@ function showQuiz(){
   document.getElementById("quiz").classList.remove("hidden");
 }
 
-// ==================================
 // D1から問題を取得
-// ==================================
-
 async function fetchQuestions(){
 
   const response=await fetch(
@@ -399,18 +394,13 @@ async function fetchQuestions(){
   const result=await response.json();
 
   if(!response.ok){
-    throw new Error(
-      result.error||"問題を取得できませんでした。"
-    );
+    throw new Error(result.error||"問題を取得できませんでした。");
   }
 
   return result.questions||[];
 }
 
-// ==================================
-// 出題履歴をD1に記録
-// ==================================
-
+// 出題履歴を記録
 async function recordQuestions(questions){
 
   const ids=questions
@@ -423,9 +413,7 @@ async function recordQuestions(questions){
     API_URL+"/api/study/seen",
     {
       method:"POST",
-      headers:{
-        "Content-Type":"application/json"
-      },
+      headers:{"Content-Type":"application/json"},
       body:JSON.stringify({ids})
     }
   );
@@ -433,16 +421,61 @@ async function recordQuestions(questions){
   const result=await response.json();
 
   if(!response.ok){
-    throw new Error(
-      result.error||"出題履歴を保存できませんでした。"
-    );
+    throw new Error(result.error||"出題履歴を保存できませんでした。");
   }
 }
 
-// ==================================
-// セット開始
-// ==================================
+// ★保存・保存解除
+async function toggleSave(id,button){
 
+  const q=currentQuestions.find(item=>Number(item.id)===Number(id));
+  if(!q)return;
+
+  const newValue=q.is_saved?0:1;
+
+  button.disabled=true;
+
+  try{
+
+    const response=await fetch(
+      API_URL+"/api/study/save",
+      {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          id:Number(id),
+          is_saved:newValue
+        })
+      }
+    );
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error||"保存に失敗しました。");
+    }
+
+    q.is_saved=result.is_saved;
+
+    button.textContent=q.is_saved?"★":"☆";
+    button.classList.toggle("saved",Boolean(q.is_saved));
+    button.setAttribute(
+      "aria-label",
+      q.is_saved?"保存を解除する":"問題を保存する"
+    );
+
+  }catch(error){
+
+    alert(error.message);
+
+  }finally{
+
+    button.disabled=false;
+
+  }
+}
+
+// セット開始
 async function startSet(){
 
   const button=document.getElementById("startButton");
@@ -453,19 +486,15 @@ async function startSet(){
 
   try{
 
-    // D1から優先順位に従って問題を取得
     const selected=await fetchQuestions();
 
     if(selected.length===0){
-      status.textContent=
-        "このカテゴリーには、まだ問題が登録されていません。";
+      status.textContent="このカテゴリーには、まだ問題が登録されていません。";
       return;
     }
 
-    // 出題順をランダムにする
     const shuffledQuestions=shuffle(selected);
 
-    // 前半・後半の隠し方をバランスよくランダムにする
     const hiddenSides=[];
 
     for(let i=0;i<shuffledQuestions.length;i++){
@@ -479,7 +508,6 @@ async function startSet(){
       hideSide:shuffledSides[index]
     }));
 
-    // 出題履歴を記録
     await recordQuestions(currentQuestions);
 
     renderQuestions();
@@ -489,8 +517,7 @@ async function startSet(){
 
   }catch(error){
 
-    status.textContent=
-      "読み込みエラー："+error.message;
+    status.textContent="読み込みエラー："+error.message;
 
   }finally{
 
@@ -499,10 +526,7 @@ async function startSet(){
   }
 }
 
-// ==================================
 // 問題を表示
-// ==================================
-
 function renderQuestions(){
 
   const questionArea=document.getElementById("questions");
@@ -511,7 +535,6 @@ function renderQuestions(){
   questionArea.innerHTML="";
   hintArea.innerHTML="";
 
-  // 問題一覧
   currentQuestions.forEach((q,index)=>{
 
     const item=document.createElement("div");
@@ -524,8 +547,23 @@ function renderQuestions(){
     const content=document.createElement("div");
     content.className="question-content";
 
+    const top=document.createElement("div");
+    top.className="question-top";
+
     const kanji=document.createElement("div");
     kanji.className="kanji";
+
+    const saveButton=document.createElement("button");
+    saveButton.className="save-button"+(q.is_saved?" saved":"");
+    saveButton.textContent=q.is_saved?"★":"☆";
+    saveButton.setAttribute(
+      "aria-label",
+      q.is_saved?"保存を解除する":"問題を保存する"
+    );
+
+    saveButton.addEventListener("click",()=>{
+      toggleSave(q.id,saveButton);
+    });
 
     const firstHalf=q.word.slice(0,2);
     const secondHalf=q.word.slice(2,4);
@@ -541,17 +579,14 @@ function renderQuestions(){
       after.textContent="";
     }
 
-    // 空欄
     const blank=document.createElement("button");
     blank.className="blank";
     blank.textContent="□□";
 
-    // 意味
     const meaning=document.createElement("div");
     meaning.className="meaning";
     meaning.textContent=q.meaning;
 
-    // 答えの表示・非表示
     function toggleAnswer(){
 
       const revealed=blank.classList.toggle("revealed");
@@ -576,7 +611,10 @@ function renderQuestions(){
     kanji.appendChild(blank);
     kanji.appendChild(after);
 
-    content.appendChild(kanji);
+    top.appendChild(kanji);
+    top.appendChild(saveButton);
+
+    content.appendChild(top);
     content.appendChild(meaning);
 
     item.appendChild(number);
@@ -586,15 +624,11 @@ function renderQuestions(){
 
   });
 
-  // カタカナ一覧
   const hintItems=currentQuestions.map((q,index)=>({
     index,
-    text:q.hideSide==="front"
-      ?q.front_hint
-      :q.back_hint
+    text:q.hideSide==="front"?q.front_hint:q.back_hint
   }));
 
-  // カタカナ一覧もランダムにする
   shuffle(hintItems).forEach(item=>{
 
     const hint=document.createElement("div");
@@ -606,7 +640,6 @@ function renderQuestions(){
     hintArea.appendChild(hint);
 
   });
-
 }
 
 </script>
