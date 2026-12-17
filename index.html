@@ -40,7 +40,7 @@ header p {
 }
 
 main {
-  max-width: 680px;
+  max-width: 720px;
   margin: auto;
   padding: 24px 18px 50px;
 }
@@ -56,13 +56,15 @@ h2 {
   margin: 0 0 22px;
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
-}
-
 .hidden {
   display: none !important;
+}
+
+button {
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
 }
 
 .set-list {
@@ -73,7 +75,7 @@ button {
 .set-button {
   width: 100%;
   padding: 20px;
-  background: white;
+  background: #fff;
   border: 1px solid #ddd;
   border-radius: 8px;
   display: flex;
@@ -81,11 +83,17 @@ button {
   align-items: center;
   text-align: left;
   font-size: 16px;
+  color: #222;
 }
 
 .set-button span {
   color: #999;
   font-size: 12px;
+}
+
+.set-button:disabled {
+  color: #bbb;
+  cursor: default;
 }
 
 .back-button {
@@ -97,87 +105,112 @@ button {
   font-size: 14px;
 }
 
+/* 問題用紙 */
+
 .paper {
   background: white;
-  padding: 22px 18px;
+  padding: 24px 18px;
   border: 1px solid #ddd;
-  border-radius: 3px;
 }
 
 .paper-title {
   text-align: center;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: bold;
   margin-bottom: 8px;
 }
 
-.paper-subtitle {
-  text-align: center;
-  color: #888;
-  font-size: 12px;
-  margin-bottom: 24px;
+.paper-instruction {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 18px 0 22px;
+}
+
+.question-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
 }
 
 .question {
-  padding: 16px 0;
-  border-bottom: 1px solid #e8e8e8;
-}
-
-.question-top {
+  min-height: 65px;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #e5e5e5;
+  padding: 12px 2px;
 }
 
-.number {
-  font-size: 15px;
-  min-width: 22px;
-  padding-top: 3px;
+.question-number {
+  width: 22px;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: #555;
+  border: none;
+  background: none;
+  padding: 5px 0;
 }
 
-.question-text {
-  font-size: 17px;
-  line-height: 1.9;
-  flex: 1;
+.kanji {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: 1px;
 }
 
 .blank {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 38px;
-  min-height: 36px;
-  padding: 0 5px;
-  margin: 0 2px;
-  background: #f1f1ed;
-  border-bottom: 2px solid #777;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 3px;
+  border: 1px solid #888;
+  border-radius: 0;
+  background: #fff;
+  color: #222;
   font-size: 19px;
   font-weight: bold;
-  vertical-align: middle;
-  cursor: pointer;
 }
 
 .blank.revealed {
   background: #fff8e8;
   color: #8a6425;
+  border-color: #c4a56c;
 }
 
-.hints {
-  margin: 10px 0 0 32px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  color: #555;
+/* カタカナ一覧 */
+
+.hint-section {
+  margin-top: 30px;
+  border: 1px solid #aaa;
+  padding: 16px;
+}
+
+.hint-title {
+  text-align: center;
   font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 14px;
 }
 
-.hint.used {
-  color: #ccc;
-  text-decoration: line-through;
+.hint-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 14px;
 }
 
 .hint {
-  transition: color .2s;
+  background: #f7f7f5;
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 15px;
+  border: 1px solid #eee;
+  transition: opacity .2s;
+}
+
+.hint.used {
+  opacity: .22;
+  text-decoration: line-through;
 }
 
 .notice {
@@ -187,13 +220,13 @@ button {
   margin-top: 18px;
 }
 
-@media (min-width: 600px) {
-  main {
-    padding-top: 35px;
+@media (max-width: 420px) {
+  .question-list {
+    grid-template-columns: 1fr;
   }
 
   .paper {
-    padding: 30px 36px;
+    padding: 22px 15px;
   }
 }
 </style>
@@ -242,7 +275,9 @@ button {
 
   <!-- セット選択 -->
   <section id="sets" class="hidden">
-    <button class="back-button" onclick="showHome()">‹ 分野選択に戻る</button>
+    <button class="back-button" onclick="showHome()">
+      ‹ 分野選択に戻る
+    </button>
 
     <h2>四字熟語</h2>
     <p class="description">問題セットを選んでください</p>
@@ -256,16 +291,28 @@ button {
 
   <!-- 問題画面 -->
   <section id="quiz" class="hidden">
-    <button class="back-button" onclick="showSets()">‹ セット選択に戻る</button>
+    <button class="back-button" onclick="showSets()">
+      ‹ セット選択に戻る
+    </button>
 
     <div class="paper">
       <div class="paper-title">四字熟語</div>
-      <div class="paper-subtitle">第1回　次の四字熟語を完成させなさい。</div>
 
-      <div id="questions"></div>
+      <div class="paper-instruction">
+        次の四字熟語の□に入る漢字二字を、下のカタカナ一覧を参考にして答えなさい。
+      </div>
+
+      <div id="questions" class="question-list"></div>
+
+      <div class="hint-section">
+        <div class="hint-title">【カタカナ一覧】</div>
+        <div id="hints" class="hint-list"></div>
+      </div>
     </div>
 
-    <p class="notice">番号または空欄を押すと答えが表示されます。</p>
+    <p class="notice">
+      問題番号または空欄を押すと答えが表示されます。
+    </p>
   </section>
 
 </main>
@@ -273,60 +320,78 @@ button {
 <script>
 
 // 四字熟語 第1回
-// answer: 空欄に表示する漢字
-// hint: 答えに対応するカタカナ
+// before：空欄より前の文字
+// after：空欄より後の文字
+// answer：隠れている漢字二字
+// hint：カタカナのヒント
 
 const questions = [
   {
-    text: "危機一□",
-    answer: "髪",
-    hint: "ハツ"
+    before: "",
+    after: "一鳥",
+    answer: "一石",
+    hint: "イッセキ"
   },
   {
-    text: "□心伝心",
-    answer: "以",
-    hint: "イ"
+    before: "温故",
+    after: "",
+    answer: "知新",
+    hint: "チシン"
   },
   {
-    text: "一□一会",
-    answer: "期",
-    hint: "ゴ"
+    before: "危機",
+    after: "",
+    answer: "一髪",
+    hint: "イッパツ"
   },
   {
-    text: "温故□新",
-    answer: "知",
-    hint: "チ"
+    before: "",
+    after: "同音",
+    answer: "異口",
+    hint: "イク"
   },
   {
-    text: "□面楚歌",
-    answer: "四",
-    hint: "シ"
+    before: "",
+    after: "伝心",
+    answer: "以心",
+    hint: "イシン"
   },
   {
-    text: "異□同工",
-    answer: "曲",
-    hint: "キョク"
+    before: "自業",
+    after: "",
+    answer: "自得",
+    hint: "ジトク"
   },
   {
-    text: "□刀直入",
-    answer: "単",
-    hint: "タン"
+    before: "",
+    after: "石火",
+    answer: "電光",
+    hint: "デンコウ"
   },
   {
-    text: "朝□暮改",
-    answer: "令",
-    hint: "レイ"
+    before: "百発",
+    after: "",
+    answer: "百中",
+    hint: "ヒャクチュウ"
   },
   {
-    text: "自□自得",
-    answer: "業",
-    hint: "ゴウ"
+    before: "",
+    after: "楚歌",
+    answer: "四面",
+    hint: "シメン"
   },
   {
-    text: "前代□聞",
-    answer: "未",
-    hint: "ミ"
+    before: "前代",
+    after: "",
+    answer: "未聞",
+    hint: "ミモン"
   }
+];
+
+// カタカナ一覧の表示順
+const hintOrder = [
+  3, 8, 1, 6, 0,
+  9, 4, 7, 2, 5
 ];
 
 function showHome() {
@@ -350,66 +415,65 @@ function startSet() {
 }
 
 function renderQuestions() {
-  const container = document.getElementById("questions");
-  container.innerHTML = "";
+  const questionArea = document.getElementById("questions");
+  const hintArea = document.getElementById("hints");
 
+  questionArea.innerHTML = "";
+  hintArea.innerHTML = "";
+
+  // 問題を表示
   questions.forEach((q, index) => {
     const item = document.createElement("div");
     item.className = "question";
 
-    const top = document.createElement("div");
-    top.className = "question-top";
-
-    const number = document.createElement("span");
-    number.className = "number";
+    const number = document.createElement("button");
+    number.className = "question-number";
     number.textContent = (index + 1) + ".";
 
-    const text = document.createElement("div");
-    text.className = "question-text";
+    const kanji = document.createElement("div");
+    kanji.className = "kanji";
+
+    const before = document.createElement("span");
+    before.textContent = q.before;
 
     const blank = document.createElement("button");
     blank.className = "blank";
-    blank.textContent = "□";
+    blank.textContent = "□□";
 
+    const after = document.createElement("span");
+    after.textContent = q.after;
+
+    // 答えの表示・非表示
     function toggleAnswer() {
-      const isRevealed = blank.classList.toggle("revealed");
+      const revealed = blank.classList.toggle("revealed");
 
-      blank.textContent = isRevealed ? q.answer : "□";
+      blank.textContent = revealed ? q.answer : "□□";
 
-      hint.classList.toggle("used", isRevealed);
+      const hint = document.getElementById("hint-" + index);
+      hint.classList.toggle("used", revealed);
     }
 
-    number.style.cursor = "pointer";
-    number.addEventListener("click", toggleAnswer);
     blank.addEventListener("click", toggleAnswer);
+    number.addEventListener("click", toggleAnswer);
 
-    text.textContent = q.text;
+    kanji.appendChild(before);
+    kanji.appendChild(blank);
+    kanji.appendChild(after);
 
-    // 空欄の位置に答えボタンを配置
-    text.textContent = "";
+    item.appendChild(number);
+    item.appendChild(kanji);
 
-    const parts = q.text.split("□");
+    questionArea.appendChild(item);
+  });
 
-    text.append(document.createTextNode(parts[0]));
-    text.appendChild(blank);
-    text.append(document.createTextNode(parts[1]));
-
-    top.appendChild(number);
-    top.appendChild(text);
-
-    const hintArea = document.createElement("div");
-    hintArea.className = "hints";
-
-    const hint = document.createElement("span");
+  // カタカナ一覧を表示
+  hintOrder.forEach(index => {
+    const hint = document.createElement("div");
     hint.className = "hint";
-    hint.textContent = q.hint;
+    hint.id = "hint-" + index;
+    hint.textContent = questions[index].hint;
 
     hintArea.appendChild(hint);
-
-    item.appendChild(top);
-    item.appendChild(hintArea);
-
-    container.appendChild(item);
   });
 }
 
@@ -417,4 +481,3 @@ function renderQuestions() {
 
 </body>
 </html>
-
