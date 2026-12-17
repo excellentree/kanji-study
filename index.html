@@ -79,6 +79,11 @@ button{
 .set-button span{color:#999;font-size:12px}
 .set-button:disabled{color:#bbb;cursor:default}
 
+.random-button{
+  border-color:#aaa;
+  background:#fafaf7;
+}
+
 .back-button{
   background:none;
   border:none;
@@ -306,13 +311,9 @@ button{
   </button>
 
   <h2>四字熟語</h2>
-  <p class="description">登録された問題から自動で選びます</p>
+  <p class="description">出題するセットを選んでください</p>
 
-  <div class="set-list">
-    <button id="startButton" class="set-button" onclick="startSet()">
-      学習を始める <span>最大10問 ›</span>
-    </button>
-  </div>
+  <div id="setList" class="set-list"></div>
 
   <div id="setStatus" class="status"></div>
 </section>
@@ -371,10 +372,12 @@ function showHome(){
   document.getElementById("quiz").classList.add("hidden");
 }
 
-function showSets(){
+async function showSets(){
   document.getElementById("home").classList.add("hidden");
   document.getElementById("sets").classList.remove("hidden");
   document.getElementById("quiz").classList.add("hidden");
+
+  await loadSets();
 }
 
 function showQuiz(){
@@ -383,14 +386,99 @@ function showQuiz(){
   document.getElementById("quiz").classList.remove("hidden");
 }
 
-// D1から問題を取得
-async function fetchQuestions(){
+// セット一覧を取得
+async function loadSets(){
 
-  const response=await fetch(
-    API_URL+"/api/study/questions?category="+
-    encodeURIComponent(CATEGORY)
-  );
+  const list=document.getElementById("setList");
+  const status=document.getElementById("setStatus");
 
+  list.innerHTML="";
+  status.textContent="セットを読み込んでいます...";
+
+  try{
+
+    const response=await fetch(
+      API_URL+"/api/study/sets?category="+
+      encodeURIComponent(CATEGORY)
+    );
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error||"セットを取得できませんでした。");
+    }
+
+    const sets=result.sets||[];
+
+    // 10問そろっているセットだけ表示
+    const completeSets=sets.filter(
+      set=>Number(set.question_count)===10
+    );
+
+    completeSets.forEach(set=>{
+
+      const button=document.createElement("button");
+      button.className="set-button";
+
+      const title=document.createElement("strong");
+      title.textContent="セット"+set.set_number;
+
+      const detail=document.createElement("span");
+      detail.textContent="10問ランダム出題 ›";
+
+      button.appendChild(title);
+      button.appendChild(detail);
+
+      button.addEventListener("click",()=>{
+        startSet("set",set.set_number);
+      });
+
+      list.appendChild(button);
+
+    });
+
+    // 全セットからランダム
+    const randomButton=document.createElement("button");
+    randomButton.className="set-button random-button";
+
+    const randomTitle=document.createElement("strong");
+    randomTitle.textContent="ランダム出題";
+
+    const randomDetail=document.createElement("span");
+    randomDetail.textContent="全セットから10問 ›";
+
+    randomButton.appendChild(randomTitle);
+    randomButton.appendChild(randomDetail);
+
+    randomButton.addEventListener("click",()=>{
+      startSet("random");
+    });
+
+    list.appendChild(randomButton);
+
+    status.textContent=completeSets.length===0
+      ?"10問そろったセットはまだありません。"
+      :"";
+
+  }catch(error){
+
+    status.textContent="読み込みエラー："+error.message;
+
+  }
+}
+
+// 問題を取得
+async function fetchQuestions(mode,setNumber){
+
+  let api=API_URL+"/api/study/questions?category="+
+    encodeURIComponent(CATEGORY)+
+    "&mode="+encodeURIComponent(mode);
+
+  if(mode==="set"){
+    api+="&set_number="+encodeURIComponent(setNumber);
+  }
+
+  const response=await fetch(api);
   const result=await response.json();
 
   if(!response.ok){
@@ -428,7 +516,10 @@ async function recordQuestions(questions){
 // ★保存・保存解除
 async function toggleSave(id,button){
 
-  const q=currentQuestions.find(item=>Number(item.id)===Number(id));
+  const q=currentQuestions.find(
+    item=>Number(item.id)===Number(id)
+  );
+
   if(!q)return;
 
   const newValue=q.is_saved?0:1;
@@ -459,6 +550,7 @@ async function toggleSave(id,button){
 
     button.textContent=q.is_saved?"★":"☆";
     button.classList.toggle("saved",Boolean(q.is_saved));
+
     button.setAttribute(
       "aria-label",
       q.is_saved?"保存を解除する":"問題を保存する"
@@ -476,36 +568,38 @@ async function toggleSave(id,button){
 }
 
 // セット開始
-async function startSet(){
+async function startSet(mode,setNumber){
 
-  const button=document.getElementById("startButton");
   const status=document.getElementById("setStatus");
+  const buttons=document.querySelectorAll("#setList button");
 
-  button.disabled=true;
+  buttons.forEach(button=>button.disabled=true);
   status.textContent="問題を読み込んでいます...";
 
   try{
 
-    const selected=await fetchQuestions();
+    const questions=await fetchQuestions(mode,setNumber);
 
-    if(selected.length===0){
-      status.textContent="このカテゴリーには、まだ問題が登録されていません。";
-      return;
+    if(questions.length!==10){
+
+      if(mode==="set"){
+        throw new Error(
+          "このセットは10問そろっていません。KANJI STUDIOで10問登録してください。"
+        );
+      }
+
+      throw new Error(
+        "ランダム出題には10問以上の登録が必要です。"
+      );
     }
 
-    const shuffledQuestions=shuffle(selected);
+    // 問題の順番をランダムにする
+    const shuffledQuestions=shuffle(questions);
 
-    const hiddenSides=[];
-
-    for(let i=0;i<shuffledQuestions.length;i++){
-      hiddenSides.push(i%2===0?"front":"back");
-    }
-
-    const shuffledSides=shuffle(hiddenSides);
-
-    currentQuestions=shuffledQuestions.map((q,index)=>({
+    // 問題ごとに前半・後半をランダムに決める
+    currentQuestions=shuffledQuestions.map(q=>({
       ...q,
-      hideSide:shuffledSides[index]
+      hideSide:Math.random()<0.5?"front":"back"
     }));
 
     await recordQuestions(currentQuestions);
@@ -517,11 +611,11 @@ async function startSet(){
 
   }catch(error){
 
-    status.textContent="読み込みエラー："+error.message;
+    status.textContent=error.message;
 
   }finally{
 
-    button.disabled=false;
+    buttons.forEach(button=>button.disabled=false);
 
   }
 }
@@ -556,6 +650,7 @@ function renderQuestions(){
     const saveButton=document.createElement("button");
     saveButton.className="save-button"+(q.is_saved?" saved":"");
     saveButton.textContent=q.is_saved?"★":"☆";
+
     saveButton.setAttribute(
       "aria-label",
       q.is_saved?"保存を解除する":"問題を保存する"
@@ -624,6 +719,7 @@ function renderQuestions(){
 
   });
 
+  // 隠した側に対応するヒントをランダム順で表示
   const hintItems=currentQuestions.map((q,index)=>({
     index,
     text:q.hideSide==="front"?q.front_hint:q.back_hint
