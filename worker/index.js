@@ -16,7 +16,7 @@ export default {
         }
       });
 
-    // CORS preflight
+    // CORS
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -27,10 +27,10 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 学習画面用APIは公開
+    // 学習画面用API
     const isStudyApi = path.startsWith("/api/study/");
 
-    // 管理画面用APIはパスワード必須
+    // 管理画面用APIは認証必須
     if (
       !isStudyApi &&
       request.headers.get("Authorization") !==
@@ -95,8 +95,7 @@ export default {
         }
 
         const result = await env.DB.prepare(`
-          INSERT INTO questions
-          (
+          INSERT INTO questions (
             category,
             set_number,
             display_order,
@@ -220,6 +219,57 @@ export default {
       }
 
       // ==================================
+      // 学習画面：保存・保存解除
+      // ==================================
+
+      if (
+        path === "/api/study/save" &&
+        request.method === "POST"
+      ) {
+        const body = await request.json();
+
+        const id = Number(body.id);
+
+        const isSaved =
+          body.is_saved === true ||
+          body.is_saved === 1 ||
+          body.is_saved === "1"
+            ? 1
+            : 0;
+
+        if (
+          !Number.isInteger(id) ||
+          id <= 0
+        ) {
+          return json({
+            error: "問題IDが不正です。"
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE questions
+          SET is_saved = ?
+          WHERE id = ?
+            AND is_active = 1
+        `).bind(
+          isSaved,
+          id
+        ).run();
+
+        if (result.meta.changes === 0) {
+          return json({
+            error: "対象の問題が見つかりません。"
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          id,
+          is_saved: isSaved
+        });
+      }
+
+      // ==================================
       // 学習画面：カテゴリー別に問題取得
       // ==================================
 
@@ -301,7 +351,7 @@ export default {
 
         return json({
           success: true,
-          recorded: ids.length
+          recorded: result.meta.changes
         });
       }
 
