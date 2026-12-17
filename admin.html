@@ -1,1 +1,410 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KANJI STUDIO</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#f5f6f8;
+  color:#222;
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+}
+header{
+  background:#fff;
+  border-bottom:1px solid #ddd;
+  padding:22px 20px;
+}
+.header-inner{
+  max-width:1000px;
+  margin:auto;
+}
+.logo{
+  font-size:23px;
+  font-weight:800;
+  letter-spacing:2px;
+}
+.sub{
+  color:#888;
+  font-size:11px;
+  letter-spacing:2px;
+  margin-top:5px;
+}
+main{
+  max-width:1000px;
+  margin:30px auto;
+  padding:0 16px;
+}
+h2{font-size:19px;margin:0 0 20px}
+.panel{
+  background:#fff;
+  border:1px solid #e2e2e2;
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:24px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+}
+.field{margin-bottom:17px}
+label{
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:8px;
+}
+input,select,textarea{
+  width:100%;
+  padding:13px;
+  border:1px solid #ccc;
+  border-radius:7px;
+  font-size:16px;
+  background:#fff;
+}
+textarea{min-height:90px;resize:vertical}
+button{
+  border:0;
+  border-radius:7px;
+  padding:13px 19px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+.primary{background:#222;color:white}
+.secondary{background:#eee;color:#222}
+.danger{background:#fff0f0;color:#c33}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.status{font-size:13px;margin-top:12px;color:#666}
+.question{
+  border-top:1px solid #eee;
+  padding:15px 0;
+}
+.question-word{font-size:20px;font-weight:700}
+.question-info{font-size:12px;color:#888;margin-top:5px}
+.question-meaning{font-size:13px;margin-top:8px}
+.question-actions{display:flex;gap:8px;margin-top:10px}
+.question-actions button{padding:8px 13px}
+.empty{color:#888;text-align:center;padding:25px}
+@media(max-width:600px){
+  .grid{grid-template-columns:1fr}
+  .panel{padding:17px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">KANJI STUDIO</div>
+    <div class="sub">QUESTION MANAGEMENT SYSTEM</div>
+  </div>
+</header>
+
+<main>
+
+  <section class="panel">
+    <h2>接続設定</h2>
+
+    <div class="field">
+      <label>API URL</label>
+      <input id="apiUrl"
+        placeholder="Cloudflare WorkersのURL">
+    </div>
+
+    <div class="field">
+      <label>管理パスワード</label>
+      <input id="adminToken" type="password"
+        placeholder="管理用パスワード">
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="loadQuestions()">
+        データを読み込む
+      </button>
+    </div>
+
+    <div id="connectionStatus" class="status">
+      Cloudflare Workers未接続
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="formTitle">問題を新規登録</h2>
+
+    <input type="hidden" id="editId">
+
+    <div class="grid">
+      <div class="field">
+        <label>出題分野</label>
+        <select id="category">
+          <option value="四字熟語">四字熟語</option>
+          <option value="誤字訂正">誤字訂正</option>
+          <option value="読み">読み</option>
+          <option value="書き取り">書き取り</option>
+          <option value="対義語・類義語">対義語・類義語</option>
+          <option value="送り仮名">送り仮名</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>セット番号</label>
+        <input id="setNumber" type="number" min="1" value="1">
+      </div>
+
+      <div class="field">
+        <label>問題番号</label>
+        <input id="displayOrder" type="number" min="1" value="1">
+      </div>
+
+      <div class="field">
+        <label>四字熟語</label>
+        <input id="word" placeholder="例：臥薪嘗胆">
+      </div>
+
+      <div class="field">
+        <label>前半の読み</label>
+        <input id="frontHint" placeholder="例：ガシン">
+      </div>
+
+      <div class="field">
+        <label>後半の読み</label>
+        <input id="backHint" placeholder="例：ショウタン">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>意味</label>
+      <textarea id="meaning" placeholder="四字熟語の意味を入力"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="saveQuestion()">
+        問題を登録
+      </button>
+      <button class="secondary" onclick="resetForm()">
+        入力をクリア
+      </button>
+    </div>
+
+    <div id="formStatus" class="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>登録済み問題</h2>
+
+    <div class="grid">
+      <div class="field">
+        <label>分野で絞り込み</label>
+        <select id="filterCategory" onchange="renderQuestions()">
+          <option value="">すべて</option>
+          <option value="四字熟語">四字熟語</option>
+          <option value="誤字訂正">誤字訂正</option>
+          <option value="読み">読み</option>
+          <option value="書き取り">書き取り</option>
+          <option value="対義語・類義語">対義語・類義語</option>
+          <option value="送り仮名">送り仮名</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>セット番号</label>
+        <input id="filterSet" type="number"
+          placeholder="すべて" oninput="renderQuestions()">
+      </div>
+    </div>
+
+    <div id="questionList">
+      <div class="empty">まだデータが読み込まれていません。</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+let questions = [];
+
+function getConfig(){
+  const url = document.getElementById("apiUrl").value.trim().replace(/\/+$/,"");
+  const token = document.getElementById("adminToken").value;
+
+  if(!url || !token){
+    throw new Error("API URLと管理パスワードを入力してください。");
+  }
+
+  return {url,token};
+}
+
+async function api(path, options={}){
+  const config = getConfig();
+
+  const response = await fetch(config.url + path,{
+    ...options,
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer " + config.token,
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(()=>({}));
+
+  if(!response.ok){
+    throw new Error(data.error || "通信に失敗しました。");
+  }
+
+  return data;
+}
+
+async function loadQuestions(){
+  const status = document.getElementById("connectionStatus");
+
+  try{
+    status.textContent = "読み込み中...";
+    const data = await api("/api/questions");
+    questions = data.questions || [];
+    status.textContent = questions.length + "件の問題を読み込みました。";
+    renderQuestions();
+  }catch(error){
+    status.textContent = error.message;
+  }
+}
+
+async function saveQuestion(){
+  const id = document.getElementById("editId").value;
+
+  const question = {
+    category:document.getElementById("category").value,
+    set_number:Number(document.getElementById("setNumber").value),
+    display_order:Number(document.getElementById("displayOrder").value),
+    word:document.getElementById("word").value.trim(),
+    front_hint:document.getElementById("frontHint").value.trim(),
+    back_hint:document.getElementById("backHint").value.trim(),
+    meaning:document.getElementById("meaning").value.trim()
+  };
+
+  if(!question.word || !question.meaning){
+    document.getElementById("formStatus").textContent =
+      "問題と意味を入力してください。";
+    return;
+  }
+
+  if(question.set_number < 1 || question.display_order < 1){
+    document.getElementById("formStatus").textContent =
+      "セット番号と問題番号は1以上にしてください。";
+    return;
+  }
+
+  try{
+    await api(
+      id ? "/api/questions/" + id : "/api/questions",
+      {
+        method:id ? "PUT" : "POST",
+        body:JSON.stringify(question)
+      }
+    );
+
+    document.getElementById("formStatus").textContent =
+      "保存しました！";
+
+    resetForm();
+    await loadQuestions();
+
+  }catch(error){
+    document.getElementById("formStatus").textContent =
+      error.message;
+  }
+}
+
+function editQuestion(id){
+  const q = questions.find(item => String(item.id) === String(id));
+  if(!q)return;
+
+  document.getElementById("editId").value = q.id;
+  document.getElementById("category").value = q.category;
+  document.getElementById("setNumber").value = q.set_number;
+  document.getElementById("displayOrder").value = q.display_order;
+  document.getElementById("word").value = q.word;
+  document.getElementById("frontHint").value = q.front_hint;
+  document.getElementById("backHint").value = q.back_hint;
+  document.getElementById("meaning").value = q.meaning;
+
+  document.getElementById("formTitle").textContent = "問題を編集";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function deleteQuestion(id){
+  if(!confirm("この問題を削除しますか？"))return;
+
+  try{
+    await api("/api/questions/" + id,{method:"DELETE"});
+    await loadQuestions();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+function resetForm(){
+  document.getElementById("editId").value = "";
+  document.getElementById("setNumber").value = 1;
+  document.getElementById("displayOrder").value = 1;
+  document.getElementById("word").value = "";
+  document.getElementById("frontHint").value = "";
+  document.getElementById("backHint").value = "";
+  document.getElementById("meaning").value = "";
+  document.getElementById("formTitle").textContent = "問題を新規登録";
+}
+
+function renderQuestions(){
+  const category = document.getElementById("filterCategory").value;
+  const set = document.getElementById("filterSet").value;
+
+  const filtered = questions.filter(q =>
+    (!category || q.category === category) &&
+    (!set || Number(q.set_number) === Number(set))
+  );
+
+  const list = document.getElementById("questionList");
+
+  if(!filtered.length){
+    list.innerHTML = '<div class="empty">該当する問題はありません。</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(q => `
+    <div class="question">
+      <div class="question-word">${escapeHTML(q.word)}</div>
+      <div class="question-info">
+        ${escapeHTML(q.category)} ／ 第${q.set_number}回 ／ ${q.display_order}問目
+      </div>
+      <div class="question-info">
+        ${escapeHTML(q.front_hint || "")} ・ ${escapeHTML(q.back_hint || "")}
+      </div>
+      <div class="question-meaning">${escapeHTML(q.meaning)}</div>
+      <div class="question-actions">
+        <button class="secondary" onclick="editQuestion(${q.id})">編集</button>
+        <button class="danger" onclick="deleteQuestion(${q.id})">削除</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+</script>
+
+</body>
+</html>
