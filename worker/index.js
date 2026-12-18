@@ -76,7 +76,7 @@ export default {
           "set_number",
           "display_order",
           "word",
-          "meaning"
+          
         ];
 
         if (isHomophone) {
