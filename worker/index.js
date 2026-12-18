@@ -25,8 +25,8 @@ export default {
 
     const url = new URL(request.url);
     const path = url.pathname;
-
     const isStudyApi = path.startsWith("/api/study/");
+    const HOMOPHONE_CATEGORY = "同音・同訓異字";
 
     if (
       !isStudyApi &&
@@ -68,16 +68,22 @@ export default {
         request.method === "POST"
       ) {
         const q = await request.json();
+        const isHomophone =
+          q.category === HOMOPHONE_CATEGORY;
 
         const requiredFields = [
           "category",
           "set_number",
           "display_order",
           "word",
-          "front_hint",
-          "back_hint",
           "meaning"
         ];
+
+        if (isHomophone) {
+          requiredFields.push("reading", "answer");
+        } else {
+          requiredFields.push("front_hint", "back_hint");
+        }
 
         for (const field of requiredFields) {
           if (
@@ -91,6 +97,20 @@ export default {
           }
         }
 
+        const setNumber = Number(q.set_number);
+        const displayOrder = Number(q.display_order);
+
+        if (
+          !Number.isInteger(setNumber) ||
+          setNumber < 1 ||
+          !Number.isInteger(displayOrder) ||
+          displayOrder < 1
+        ) {
+          return json({
+            error: "セット番号または表示順が正しくありません。"
+          }, 400);
+        }
+
         const result = await env.DB.prepare(`
           INSERT INTO questions (
             category,
@@ -100,17 +120,21 @@ export default {
             front_hint,
             back_hint,
             meaning,
+            reading,
+            answer,
             is_active
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `).bind(
           q.category,
-          Number(q.set_number),
-          Number(q.display_order),
-          q.word,
-          q.front_hint,
-          q.back_hint,
-          q.meaning
+          setNumber,
+          displayOrder,
+          q.word.trim(),
+          (q.front_hint || "").trim(),
+          (q.back_hint || "").trim(),
+          q.meaning.trim(),
+          (q.reading || "").trim(),
+          (q.answer || "").trim()
         ).run();
 
         return json({
@@ -133,6 +157,49 @@ export default {
       ) {
         const q = await request.json();
 
+        const isHomophone =
+          q.category === HOMOPHONE_CATEGORY;
+
+        const requiredFields = [
+          "category",
+          "set_number",
+          "display_order",
+          "word",
+          "meaning"
+        ];
+
+        if (isHomophone) {
+          requiredFields.push("reading", "answer");
+        } else {
+          requiredFields.push("front_hint", "back_hint");
+        }
+
+        for (const field of requiredFields) {
+          if (
+            q[field] === undefined ||
+            q[field] === null ||
+            String(q[field]).trim() === ""
+          ) {
+            return json({
+              error: `${field} が入力されていません。`
+            }, 400);
+          }
+        }
+
+        const setNumber = Number(q.set_number);
+        const displayOrder = Number(q.display_order);
+
+        if (
+          !Number.isInteger(setNumber) ||
+          setNumber < 1 ||
+          !Number.isInteger(displayOrder) ||
+          displayOrder < 1
+        ) {
+          return json({
+            error: "セット番号または表示順が正しくありません。"
+          }, 400);
+        }
+
         await env.DB.prepare(`
           UPDATE questions SET
             category = ?,
@@ -141,16 +208,20 @@ export default {
             word = ?,
             front_hint = ?,
             back_hint = ?,
-            meaning = ?
+            meaning = ?,
+            reading = ?,
+            answer = ?
           WHERE id = ?
         `).bind(
           q.category,
-          Number(q.set_number),
-          Number(q.display_order),
-          q.word,
-          q.front_hint,
-          q.back_hint,
-          q.meaning,
+          setNumber,
+          displayOrder,
+          q.word.trim(),
+          (q.front_hint || "").trim(),
+          (q.back_hint || "").trim(),
+          q.meaning.trim(),
+          (q.reading || "").trim(),
+          (q.answer || "").trim(),
           Number(match[1])
         ).run();
 
@@ -234,15 +305,39 @@ export default {
 
         const result = await env.DB.prepare(`
           SELECT
-            set_number,
-            COUNT(*) AS question_count
-          FROM questions
+            q.set_number,
+            COUNT(*) AS question_count,
+            COUNT(DISTINCT
+              CASE
+                WHEN rg.reading IS NOT NULL
+                THEN rg.reading
+              END
+            ) AS pair_count
+          FROM questions q
+          LEFT JOIN (
+            SELECT
+              set_number,
+              reading
+            FROM questions
+            WHERE
+              is_active = 1
+              AND category = ?
+              AND reading IS NOT NULL
+              AND TRIM(reading) != ''
+            GROUP BY set_number, reading
+            HAVING COUNT(*) >= 2
+          ) rg
+            ON q.set_number = rg.set_number
+            AND q.reading = rg.reading
           WHERE
-            is_active = 1
-            AND category = ?
-          GROUP BY set_number
-          ORDER BY set_number ASC
-        `).bind(category).all();
+            q.is_active = 1
+            AND q.category = ?
+          GROUP BY q.set_number
+          ORDER BY q.set_number ASC
+        `).bind(
+          category,
+          category
+        ).all();
 
         return json({
           sets: result.results
@@ -258,7 +353,6 @@ export default {
         request.method === "POST"
       ) {
         const body = await request.json();
-
         const id = Number(body.id);
 
         const isSaved =
@@ -301,7 +395,127 @@ export default {
       }
 
       // ==================================
-      // 学習画面：セット別・ランダム出題
+      // 学習画面：同音・同訓異字のペア出題
+      // ==================================
+
+      if (
+        path === "/api/study/questions" &&
+        request.method === "GET" &&
+        url.searchParams.get("category") === HOMOPHONE_CATEGORY
+      ) {
+        const category =
+          url.searchParams.get("category");
+
+        const mode =
+          url.searchParams.get("mode") || "random";
+
+        const setNumber =
+          url.searchParams.get("set_number");
+
+        let setCondition = "";
+        let bindings = [category];
+
+        if (mode === "set") {
+          const number = Number(setNumber);
+
+          if (
+            !Number.isInteger(number) ||
+            number <= 0
+          ) {
+            return json({
+              error: "セット番号が正しくありません。"
+            }, 400);
+          }
+
+          setCondition = "AND set_number = ?";
+          bindings.push(number);
+
+        } else if (mode !== "random") {
+          return json({
+            error: "出題モードが正しくありません。"
+          }, 400);
+        }
+
+        const groups = await env.DB.prepare(`
+          SELECT reading
+          FROM questions
+          WHERE
+            is_active = 1
+            AND category = ?
+            AND reading IS NOT NULL
+            AND TRIM(reading) != ''
+            ${setCondition}
+          GROUP BY reading
+          HAVING COUNT(*) >= 2
+          ORDER BY RANDOM()
+          LIMIT 10
+        `).bind(...bindings).all();
+
+        const pairs = [];
+
+        for (const group of groups.results) {
+          let pairQuery = `
+            SELECT *
+            FROM questions
+            WHERE
+              is_active = 1
+              AND category = ?
+              AND reading = ?
+          `;
+
+          const pairBindings = [
+            category,
+            group.reading
+          ];
+
+          if (mode === "set") {
+            pairQuery += " AND set_number = ?";
+            pairBindings.push(Number(setNumber));
+          }
+
+          pairQuery += `
+            ORDER BY
+              is_saved DESC,
+              shown_count ASC,
+              CASE
+                WHEN last_shown_at IS NULL THEN 0
+                ELSE 1
+              END ASC,
+              last_shown_at ASC,
+              RANDOM()
+            LIMIT 2
+          `;
+
+          const selected = await env.DB.prepare(
+            pairQuery
+          ).bind(...pairBindings).all();
+
+          if (selected.results.length === 2) {
+            pairs.push({
+              reading: group.reading,
+              questions: selected.results
+            });
+          }
+        }
+
+        const questions = pairs.flatMap(
+          pair => pair.questions
+        );
+
+        return json({
+          questions,
+          pairs,
+          count: questions.length,
+          pair_count: pairs.length,
+          mode,
+          set_number: mode === "set"
+            ? Number(setNumber)
+            : null
+        });
+      }
+
+      // ==================================
+      // 学習画面：通常カテゴリーの出題
       // ==================================
 
       if (
@@ -326,7 +540,6 @@ export default {
         let result;
 
         if (mode === "set") {
-
           const number = Number(setNumber);
 
           if (
@@ -361,7 +574,6 @@ export default {
           ).all();
 
         } else if (mode === "random") {
-
           result = await env.DB.prepare(`
             SELECT *
             FROM questions
@@ -414,7 +626,7 @@ export default {
                 Number.isInteger(id) && id > 0
               )
           )
-        ].slice(0, 10);
+        ].slice(0, 20);
 
         if (ids.length === 0) {
           return json({
@@ -451,11 +663,9 @@ export default {
       }, 404);
 
     } catch (error) {
-
       return json({
         error: error.message || "サーバーエラーが発生しました。"
       }, 500);
-
     }
   }
 };
