@@ -257,6 +257,43 @@ button{
   margin:20px 0;
 }
 
+/* 次へ・戻るボタン */
+
+.quiz-navigation{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  margin-top:30px;
+}
+
+.quiz-nav-button{
+  min-height:64px;
+  border-radius:40px;
+  font-size:17px;
+  font-weight:bold;
+}
+
+.quiz-back-button{
+  background:#fff;
+  color:#555;
+  border:1px solid #ccc;
+}
+
+.quiz-next-button{
+  background:#f2673d;
+  color:#fff;
+  border:2px solid #d94e27;
+}
+
+.quiz-nav-button:disabled{
+  opacity:.5;
+  cursor:default;
+}
+
+#quizStatus{
+  min-height:22px;
+}
+
 @media(max-width:420px){
   .question-list{grid-template-columns:1fr}
   .paper{padding:22px 15px}
@@ -319,6 +356,7 @@ button{
 </section>
 
 <section id="quiz" class="hidden">
+
   <button class="back-button" onclick="showSets()">
     ‹ セット選択に戻る
   </button>
@@ -342,6 +380,29 @@ button{
     問題番号または空欄を押すと答えと意味が表示されます。
     ☆を押すと保存できます。
   </p>
+
+  <div class="quiz-navigation">
+
+    <button
+      id="quizBackButton"
+      class="quiz-nav-button quiz-back-button"
+      onclick="showSets()"
+    >
+      ‹ 戻る
+    </button>
+
+    <button
+      id="quizNextButton"
+      class="quiz-nav-button quiz-next-button"
+      onclick="nextQuestions()"
+    >
+      次へ ›
+    </button>
+
+  </div>
+
+  <div id="quizStatus" class="status"></div>
+
 </section>
 
 </main>
@@ -354,6 +415,10 @@ const API_URL =
 const CATEGORY = "四字熟語";
 
 let currentQuestions = [];
+
+// 現在の出題モードを保持
+let currentMode = null;
+let currentSetNumber = null;
 
 function shuffle(array){
   const result=[...array];
@@ -410,10 +475,9 @@ async function loadSets(){
 
     const sets=result.sets||[];
 
-    // 10問セットだけ表示
     const completeSets=sets.filter(
-  set=>Number(set.question_count)>=10
-);
+      set=>Number(set.question_count)>=10
+    );
 
     completeSets.forEach(set=>{
 
@@ -437,7 +501,6 @@ async function loadSets(){
 
     });
 
-    // 全セットからランダム
     const randomButton=document.createElement("button");
     randomButton.className="set-button random-button";
 
@@ -567,14 +630,24 @@ async function toggleSave(id,button){
   }
 }
 
-// セット開始
+// セット開始・再出題
 async function startSet(mode,setNumber){
 
   const status=document.getElementById("setStatus");
+  const quizStatus=document.getElementById("quizStatus");
   const buttons=document.querySelectorAll("#setList button");
+  const nextButton=document.getElementById("quizNextButton");
+
+  const isNext=document.getElementById("quiz").classList.contains("hidden")===false;
 
   buttons.forEach(button=>button.disabled=true);
-  status.textContent="問題を読み込んでいます...";
+
+  if(isNext){
+    nextButton.disabled=true;
+    quizStatus.textContent="新しい問題を読み込んでいます...";
+  }else{
+    status.textContent="問題を読み込んでいます...";
+  }
 
   try{
 
@@ -584,7 +657,7 @@ async function startSet(mode,setNumber){
 
       if(mode==="set"){
         throw new Error(
-          "このセットは10問そろっていません。KANJI STUDIOで10問登録してください。"
+          "このセットは10問そろっていません。"
         );
       }
 
@@ -593,31 +666,51 @@ async function startSet(mode,setNumber){
       );
     }
 
-    // 問題の順番をランダムにする
     const shuffledQuestions=shuffle(questions);
 
-    // 問題ごとに前半・後半をランダムに決める
-    currentQuestions=shuffledQuestions.map(q=>({
+    const newQuestions=shuffledQuestions.map(q=>({
       ...q,
       hideSide:Math.random()<0.5?"front":"back"
     }));
 
-    await recordQuestions(currentQuestions);
+    await recordQuestions(newQuestions);
+
+    currentQuestions=newQuestions;
+
+    // 次へ押したときも同じ出題モードを使う
+    currentMode=mode;
+    currentSetNumber=mode==="set"?Number(setNumber):null;
 
     renderQuestions();
     showQuiz();
 
-    status.textContent="";
+    quizStatus.textContent="";
 
   }catch(error){
 
-    status.textContent=error.message;
+    if(isNext){
+      quizStatus.textContent="読み込みエラー："+error.message;
+    }else{
+      status.textContent="読み込みエラー："+error.message;
+    }
 
   }finally{
 
     buttons.forEach(button=>button.disabled=false);
+    nextButton.disabled=false;
 
   }
+}
+
+// 次へ：同じセット・モードで再出題
+async function nextQuestions(){
+
+  if(!currentMode)return;
+
+  await startSet(
+    currentMode,
+    currentSetNumber
+  );
 }
 
 // 問題を表示
@@ -719,7 +812,6 @@ function renderQuestions(){
 
   });
 
-  // 隠した側に対応するヒントをランダム順で表示
   const hintItems=currentQuestions.map((q,index)=>({
     index,
     text:q.hideSide==="front"?q.front_hint:q.back_hint
