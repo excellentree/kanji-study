@@ -48,6 +48,7 @@ button.star.active{
 .question strong{display:block;margin-bottom:6px}
 .question-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .saved-label{color:#9a7410;font-size:13px}
+.hidden{display:none}
 @media(max-width:600px){
   body{padding:12px}
 }
@@ -85,9 +86,10 @@ button.star.active{
 <h2>問題を登録</h2>
 
 <label>カテゴリー</label>
-<select id="category">
+<select id="category" onchange="changeCategoryFields()">
 <option value="">カテゴリーを選択</option>
 <option value="四字熟語">四字熟語</option>
+<option value="同音・同訓異字">同音・同訓異字</option>
 <option value="誤字訂正">誤字訂正</option>
 <option value="読み">読み</option>
 <option value="書き取り">書き取り</option>
@@ -99,7 +101,10 @@ button.star.active{
 <label>セット番号</label>
 <input id="setNumber" type="number" value="1" min="1">
 
-<label>問題の漢字・単語</label>
+<!-- 通常カテゴリー用 -->
+
+<div id="normalFields">
+<label id="wordLabel">問題の漢字・単語</label>
 <input id="word" placeholder="例：温故知新">
 
 <label>前半の読み</label>
@@ -107,6 +112,22 @@ button.star.active{
 
 <label>後半の読み</label>
 <input id="back" placeholder="例：ちしん">
+</div>
+
+<!-- 同音・同訓異字用 -->
+
+<div id="homophoneFields" class="hidden">
+
+<label>読み</label>
+<input id="reading" placeholder="例：ユウキュウ">
+
+<label>問題文</label>
+<textarea id="homophoneWord" placeholder="例：ユウキュウ休暇の申請書を提出した。"></textarea>
+
+<label>解答</label>
+<input id="answer" placeholder="例：有給">
+
+</div>
 
 <label>意味・解説</label>
 <textarea id="meaning" placeholder="意味・解説を入力"></textarea>
@@ -127,8 +148,32 @@ button.star.active{
 <script>
 const API_URL = "https://kanjistudyapi.excellentree-55.workers.dev";
 const STORAGE_KEY = "kanji_studio_admin_token";
+const HOMOPHONE_CATEGORY = "同音・同訓異字";
 
 const $ = id => document.getElementById(id);
+
+function isHomophoneCategory(category){
+  return category === HOMOPHONE_CATEGORY;
+}
+
+// ==================================
+// カテゴリーによる入力欄の切り替え
+// ==================================
+
+function changeCategoryFields(){
+  const isHomophone = isHomophoneCategory($("category").value);
+
+  $("normalFields").classList.toggle("hidden",isHomophone);
+  $("homophoneFields").classList.toggle("hidden",!isHomophone);
+
+  if(isHomophone){
+    $("wordLabel").textContent="問題の漢字・単語";
+  }
+}
+
+// ==================================
+// ログイン設定
+// ==================================
 
 function saveSettings(){
   const token = $("adminToken").value.trim();
@@ -159,6 +204,10 @@ function getToken(){
   return token;
 }
 
+// ==================================
+// API通信
+// ==================================
+
 async function api(path,method="GET",data=null){
   const options = {
     method,
@@ -179,12 +228,23 @@ async function api(path,method="GET",data=null){
   return result;
 }
 
+// ==================================
+// 問題登録
+// ==================================
+
 async function registerQuestion(){
   const category=$("category").value;
   const setNumber=Number($("setNumber").value);
-  const word=$("word").value.trim();
+  const isHomophone=isHomophoneCategory(category);
+
+  const word=isHomophone
+    ? $("homophoneWord").value.trim()
+    : $("word").value.trim();
+
   const front=$("front").value.trim();
   const back=$("back").value.trim();
+  const reading=$("reading").value.trim();
+  const answer=$("answer").value.trim();
   const meaning=$("meaning").value.trim();
 
   if(!category){
@@ -197,9 +257,16 @@ async function registerQuestion(){
     return;
   }
 
-  if(!word||!front||!back||!meaning){
-    $("registerStatus").textContent="すべての項目を入力してください。";
-    return;
+  if(isHomophone){
+    if(!reading||!word||!answer||!meaning){
+      $("registerStatus").textContent="読み・問題文・解答・意味を入力してください。";
+      return;
+    }
+  }else{
+    if(!word||!front||!back||!meaning){
+      $("registerStatus").textContent="すべての項目を入力してください。";
+      return;
+    }
   }
 
   $("registerButton").disabled=true;
@@ -213,6 +280,8 @@ async function registerQuestion(){
       word,
       front_hint:front,
       back_hint:back,
+      reading:isHomophone?reading:"",
+      answer:isHomophone?answer:"",
       meaning
     });
 
@@ -221,6 +290,9 @@ async function registerQuestion(){
     $("word").value="";
     $("front").value="";
     $("back").value="";
+    $("reading").value="";
+    $("homophoneWord").value="";
+    $("answer").value="";
     $("meaning").value="";
 
     await loadQuestions();
@@ -231,6 +303,10 @@ async function registerQuestion(){
     $("registerButton").disabled=false;
   }
 }
+
+// ==================================
+// 登録済み問題の読み込み
+// ==================================
 
 async function loadQuestions(){
   $("listStatus").textContent="読み込み中...";
@@ -250,39 +326,57 @@ async function loadQuestions(){
       return;
     }
 
-    $("questionList").innerHTML=questions.map(q=>`
-      <div class="question">
-        <strong>${escapeHtml(q.word)}</strong>
+    $("questionList").innerHTML=questions.map(q=>{
+      const isHomophone=isHomophoneCategory(q.category);
 
-        <div class="small">
-          ID: ${q.id} ／ ${escapeHtml(q.category)} ／ セット${q.set_number}
+      return `
+        <div class="question">
+          <strong>${escapeHtml(q.word)}</strong>
+
+          <div class="small">
+            ID: ${q.id} ／ ${escapeHtml(q.category)} ／ セット${q.set_number}
+          </div>
+
+          ${
+            isHomophone
+            ? `
+              <p>読み：${escapeHtml(q.reading)}</p>
+              <p>解答：${escapeHtml(q.answer)}</p>
+            `
+            : `
+              <p>前半の読み：${escapeHtml(q.front_hint)}</p>
+              <p>後半の読み：${escapeHtml(q.back_hint)}</p>
+            `
+          }
+
+          <p>意味：${escapeHtml(q.meaning)}</p>
+
+          ${q.is_saved
+            ? '<div class="saved-label">★ 保存済み・優先出題</div>'
+            : ''}
+
+          <div class="question-actions">
+            <button
+              class="star ${q.is_saved?'active':''}"
+              onclick="toggleSave(${q.id},${q.is_saved?0:1})">
+              ${q.is_saved?'★ 保存解除':'☆ 保存する'}
+            </button>
+
+            <button class="sub" onclick="editQuestion(${q.id})">編集</button>
+            <button class="danger" onclick="deleteQuestion(${q.id})">削除</button>
+          </div>
         </div>
-
-        <p>前半の読み：${escapeHtml(q.front_hint)}</p>
-        <p>後半の読み：${escapeHtml(q.back_hint)}</p>
-        <p>意味：${escapeHtml(q.meaning)}</p>
-
-        ${q.is_saved
-          ? '<div class="saved-label">★ 保存済み・優先出題</div>'
-          : ''}
-
-        <div class="question-actions">
-          <button
-            class="star ${q.is_saved?'active':''}"
-            onclick="toggleSave(${q.id},${q.is_saved?0:1})">
-            ${q.is_saved?'★ 保存解除':'☆ 保存する'}
-          </button>
-
-          <button class="sub" onclick="editQuestion(${q.id})">編集</button>
-          <button class="danger" onclick="deleteQuestion(${q.id})">削除</button>
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
 
   }catch(error){
     $("listStatus").textContent=error.message;
   }
 }
+
+// ==================================
+// 保存・保存解除
+// ==================================
 
 async function toggleSave(id,isSaved){
   try{
@@ -297,6 +391,10 @@ async function toggleSave(id,isSaved){
   }
 }
 
+// ==================================
+// HTMLエスケープ
+// ==================================
+
 function escapeHtml(value){
   return String(value??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;",
@@ -307,36 +405,85 @@ function escapeHtml(value){
   })[c]);
 }
 
+// ==================================
+// 問題編集
+// ==================================
+
 async function editQuestion(id){
   const q=(window.questionData||[]).find(item=>item.id===id);
   if(!q)return;
 
-  const word=prompt("問題の漢字・単語",q.word);
-  if(word===null)return;
-
-  const front=prompt("前半の読み",q.front_hint);
-  if(front===null)return;
-
-  const back=prompt("後半の読み",q.back_hint);
-  if(back===null)return;
-
-  const meaning=prompt("意味・解説",q.meaning);
-  if(meaning===null)return;
-
   const category=prompt("カテゴリー",q.category);
   if(category===null)return;
+
+  const newCategory=category.trim();
+  const isHomophone=isHomophoneCategory(newCategory);
 
   const setNumber=prompt("セット番号",q.set_number);
   if(setNumber===null)return;
 
+  let word;
+  let front="";
+  let back="";
+  let reading="";
+  let answer="";
+
+  if(isHomophone){
+
+    reading=prompt("読み",q.reading||"");
+    if(reading===null)return;
+
+    word=prompt("問題文",q.word);
+    if(word===null)return;
+
+    answer=prompt("解答",q.answer||"");
+    if(answer===null)return;
+
+  }else{
+
+    word=prompt("問題の漢字・単語",q.word);
+    if(word===null)return;
+
+    front=prompt("前半の読み",q.front_hint||"");
+    if(front===null)return;
+
+    back=prompt("後半の読み",q.back_hint||"");
+    if(back===null)return;
+  }
+
+  const meaning=prompt("意味・解説",q.meaning);
+  if(meaning===null)return;
+
+  if(!newCategory||!word.trim()||!meaning.trim()){
+    alert("必須項目を入力してください。");
+    return;
+  }
+
+  if(!Number.isInteger(Number(setNumber))||Number(setNumber)<1){
+    alert("セット番号を正しく入力してください。");
+    return;
+  }
+
+  if(isHomophone&&(!reading.trim()||!answer.trim())){
+    alert("読みと解答を入力してください。");
+    return;
+  }
+
+  if(!isHomophone&&(!front.trim()||!back.trim())){
+    alert("前半と後半の読みを入力してください。");
+    return;
+  }
+
   try{
     await api("/api/questions/"+id,"PUT",{
-      category:category.trim(),
+      category:newCategory,
       set_number:Number(setNumber),
       display_order:q.display_order,
       word:word.trim(),
       front_hint:front.trim(),
       back_hint:back.trim(),
+      reading:reading.trim(),
+      answer:answer.trim(),
       meaning:meaning.trim()
     });
 
@@ -347,6 +494,10 @@ async function editQuestion(id){
     alert(error.message);
   }
 }
+
+// ==================================
+// 問題削除
+// ==================================
 
 async function deleteQuestion(id){
   if(!confirm("この問題を削除しますか？"))return;
@@ -359,6 +510,10 @@ async function deleteQuestion(id){
   }
 }
 
+// ==================================
+// 初期設定
+// ==================================
+
 window.addEventListener("DOMContentLoaded",()=>{
   const saved=localStorage.getItem(STORAGE_KEY);
 
@@ -366,6 +521,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     $("adminToken").value=saved;
     $("savePassword").checked=true;
   }
+
+  changeCategoryFields();
 });
 </script>
 
