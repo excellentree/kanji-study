@@ -682,7 +682,15 @@ async function startSet(mode,setNumber){
     currentSetNumber=mode==="set"?Number(setNumber):null;
 
     renderQuestions();
-    showQuiz();
+showQuiz();
+
+// 次へからの再出題なら、問題用紙の先頭へ移動
+if(isNext){
+  window.scrollTo({
+    top: document.querySelector(".paper").getBoundingClientRect().top + window.scrollY - 10,
+    behavior: "instant"
+  });
+}
 
     quizStatus.textContent="";
 
