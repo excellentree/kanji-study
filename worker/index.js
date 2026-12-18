@@ -165,7 +165,7 @@ export default {
           "set_number",
           "display_order",
           "word",
-          "meaning"
+        
         ];
 
         if (isHomophone) {
@@ -219,7 +219,7 @@ export default {
           q.word.trim(),
           (q.front_hint || "").trim(),
           (q.back_hint || "").trim(),
-          q.meaning.trim(),
+         (q.meaning || "").trim(),
           (q.reading || "").trim(),
           (q.answer || "").trim(),
           Number(match[1])
