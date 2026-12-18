@@ -454,10 +454,10 @@ async function editQuestion(id){
   const meaning=prompt("意味・解説",q.meaning);
   if(meaning===null)return;
 
-  if(!newCategory||!word.trim()||!meaning.trim()){
-    alert("必須項目を入力してください。");
-    return;
-  }
+  if(!newCategory||!word.trim()){
+  alert("カテゴリーと問題文を入力してください。");
+  return;
+}
 
   if(!Number.isInteger(Number(setNumber))||Number(setNumber)<1){
     alert("セット番号を正しく入力してください。");
