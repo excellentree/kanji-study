@@ -75,8 +75,7 @@ export default {
           "category",
           "set_number",
           "display_order",
-          "word",
-          
+          "word"
         ];
 
         if (isHomophone) {
@@ -164,7 +163,7 @@ export default {
           "category",
           "set_number",
           "display_order",
-          "word",
+          "word"
         
         ];
 
