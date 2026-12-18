@@ -242,10 +242,90 @@ button{
   text-decoration:line-through;
 }
 
+/* 同音・同訓異字 */
+
+.pair-list{
+  display:grid;
+  gap:18px;
+}
+
+.pair-card{
+  border:1px solid #e3e3e3;
+  border-radius:8px;
+  padding:16px;
+  background:#fff;
+}
+
+.pair-heading{
+  font-size:14px;
+  color:#888;
+  margin-bottom:12px;
+}
+
+.homophone-question{
+  padding:14px 0;
+  border-top:1px solid #eee;
+}
+
+.homophone-question:first-of-type{
+  border-top:none;
+}
+
+.homophone-text{
+  font-size:18px;
+  line-height:1.8;
+  margin:0 0 12px;
+  overflow-wrap:anywhere;
+}
+
+.answer-button{
+  border:1px solid #ccc;
+  border-radius:7px;
+  background:#fafaf7;
+  color:#333;
+  padding:9px 15px;
+  font-size:14px;
+}
+
+.answer-button:disabled{
+  opacity:.5;
+  cursor:default;
+}
+
+.answer-area{
+  display:none;
+  margin-top:12px;
+  padding:12px;
+  background:#f7f7f5;
+  border-radius:7px;
+}
+
+.answer-area.visible{display:block}
+
+.answer-label{
+  color:#888;
+  font-size:12px;
+  margin-bottom:4px;
+}
+
+.answer-text{
+  font-size:21px;
+  font-weight:bold;
+}
+
+.answer-meaning{
+  font-size:14px;
+  line-height:1.8;
+  color:#666;
+  margin-top:8px;
+  white-space:pre-wrap;
+}
+
 .notice{
   text-align:center;
   color:#999;
   font-size:13px;
+  line-height:1.8;
   margin-top:18px;
 }
 
@@ -290,9 +370,7 @@ button{
   cursor:default;
 }
 
-#quizStatus{
-  min-height:22px;
-}
+#quizStatus{min-height:22px}
 
 @media(max-width:420px){
   .question-list{grid-template-columns:1fr}
@@ -316,8 +394,13 @@ button{
   <p class="description">学習する分野を選んでください</p>
 
   <div class="set-list">
-    <button class="set-button" onclick="showSets()">
+
+    <button class="set-button" onclick="showSets('四字熟語')">
       四字熟語 <span>問題セットを見る ›</span>
+    </button>
+
+    <button class="set-button" onclick="showSets('同音・同訓異字')">
+      同音・同訓異字 <span>問題セットを見る ›</span>
     </button>
 
     <button class="set-button" disabled>
@@ -339,20 +422,22 @@ button{
     <button class="set-button" disabled>
       送り仮名 <span>準備中</span>
     </button>
+
   </div>
 </section>
 
 <section id="sets" class="hidden">
+
   <button class="back-button" onclick="showHome()">
     ‹ 分野選択に戻る
   </button>
 
-  <h2>四字熟語</h2>
+  <h2 id="setsTitle"></h2>
   <p class="description">出題するセットを選んでください</p>
 
   <div id="setList" class="set-list"></div>
-
   <div id="setStatus" class="status"></div>
+
 </section>
 
 <section id="quiz" class="hidden">
@@ -362,24 +447,23 @@ button{
   </button>
 
   <div class="paper">
-    <div class="paper-title">四字熟語</div>
 
-    <div class="paper-instruction">
-      次の四字熟語の□に入る漢字二字を、下のカタカナ一覧を参考にして答えなさい。
-    </div>
+    <div id="paperTitle" class="paper-title"></div>
+
+    <div id="paperInstruction" class="paper-instruction"></div>
 
     <div id="questions" class="question-list"></div>
 
-    <div class="hint-section">
+    <div id="hintSection" class="hint-section">
       <div class="hint-title">【カタカナ一覧】</div>
       <div id="hints" class="hint-list"></div>
     </div>
+
+    <div id="pairQuestions" class="pair-list hidden"></div>
+
   </div>
 
-  <p class="notice">
-    問題番号または空欄を押すと答えと意味が表示されます。
-    ☆を押すと保存できます。
-  </p>
+  <p id="quizNotice" class="notice"></p>
 
   <div class="quiz-navigation">
 
@@ -412,9 +496,11 @@ button{
 const API_URL =
   "https://kanjistudyapi.excellentree-55.workers.dev";
 
-const CATEGORY = "四字熟語";
+const HOMOPHONE_CATEGORY = "同音・同訓異字";
 
+let currentCategory = "四字熟語";
 let currentQuestions = [];
+let currentPairs = [];
 
 // 現在の出題モードを保持
 let currentMode = null;
@@ -431,16 +517,27 @@ function shuffle(array){
   return result;
 }
 
+function isHomophone(){
+  return currentCategory === HOMOPHONE_CATEGORY;
+}
+
 function showHome(){
   document.getElementById("home").classList.remove("hidden");
   document.getElementById("sets").classList.add("hidden");
   document.getElementById("quiz").classList.add("hidden");
 }
 
-async function showSets(){
+async function showSets(category){
+
+  if(category){
+    currentCategory=category;
+  }
+
   document.getElementById("home").classList.add("hidden");
   document.getElementById("sets").classList.remove("hidden");
   document.getElementById("quiz").classList.add("hidden");
+
+  document.getElementById("setsTitle").textContent=currentCategory;
 
   await loadSets();
 }
@@ -451,7 +548,10 @@ function showQuiz(){
   document.getElementById("quiz").classList.remove("hidden");
 }
 
+// ==================================
 // セット一覧を取得
+// ==================================
+
 async function loadSets(){
 
   const list=document.getElementById("setList");
@@ -464,7 +564,7 @@ async function loadSets(){
 
     const response=await fetch(
       API_URL+"/api/study/sets?category="+
-      encodeURIComponent(CATEGORY)
+      encodeURIComponent(currentCategory)
     );
 
     const result=await response.json();
@@ -475,9 +575,12 @@ async function loadSets(){
 
     const sets=result.sets||[];
 
-    const completeSets=sets.filter(
-      set=>Number(set.question_count)>=10
-    );
+    const completeSets=sets.filter(set=>{
+      if(isHomophone()){
+        return Number(set.pair_count)>=10;
+      }
+      return Number(set.question_count)>=10;
+    });
 
     completeSets.forEach(set=>{
 
@@ -488,7 +591,10 @@ async function loadSets(){
       title.textContent="セット"+set.set_number;
 
       const detail=document.createElement("span");
-      detail.textContent="10問ランダム出題 ›";
+
+      detail.textContent=isHomophone()
+        ?"10組・20問 ›"
+        :"10問ランダム出題 ›";
 
       button.appendChild(title);
       button.appendChild(detail);
@@ -508,7 +614,10 @@ async function loadSets(){
     randomTitle.textContent="ランダム出題";
 
     const randomDetail=document.createElement("span");
-    randomDetail.textContent="全セットから10問 ›";
+
+    randomDetail.textContent=isHomophone()
+      ?"全セットから10組 ›"
+      :"全セットから10問 ›";
 
     randomButton.appendChild(randomTitle);
     randomButton.appendChild(randomDetail);
@@ -520,7 +629,11 @@ async function loadSets(){
     list.appendChild(randomButton);
 
     status.textContent=completeSets.length===0
-      ?"10問そろったセットはまだありません。"
+      ?(
+        isHomophone()
+          ?"10組そろったセットはまだありません。"
+          :"10問そろったセットはまだありません。"
+      )
       :"";
 
   }catch(error){
@@ -530,11 +643,14 @@ async function loadSets(){
   }
 }
 
+// ==================================
 // 問題を取得
+// ==================================
+
 async function fetchQuestions(mode,setNumber){
 
   let api=API_URL+"/api/study/questions?category="+
-    encodeURIComponent(CATEGORY)+
+    encodeURIComponent(currentCategory)+
     "&mode="+encodeURIComponent(mode);
 
   if(mode==="set"){
@@ -548,10 +664,13 @@ async function fetchQuestions(mode,setNumber){
     throw new Error(result.error||"問題を取得できませんでした。");
   }
 
-  return result.questions||[];
+  return result;
 }
 
+// ==================================
 // 出題履歴を記録
+// ==================================
+
 async function recordQuestions(questions){
 
   const ids=questions
@@ -576,7 +695,10 @@ async function recordQuestions(questions){
   }
 }
 
+// ==================================
 // ★保存・保存解除
+// ==================================
+
 async function toggleSave(id,button){
 
   const q=currentQuestions.find(
@@ -630,7 +752,10 @@ async function toggleSave(id,button){
   }
 }
 
+// ==================================
 // セット開始・再出題
+// ==================================
+
 async function startSet(mode,setNumber){
 
   const status=document.getElementById("setStatus");
@@ -638,7 +763,7 @@ async function startSet(mode,setNumber){
   const buttons=document.querySelectorAll("#setList button");
   const nextButton=document.getElementById("quizNextButton");
 
-  const isNext=document.getElementById("quiz").classList.contains("hidden")===false;
+  const isNext=!document.getElementById("quiz").classList.contains("hidden");
 
   buttons.forEach(button=>button.disabled=true);
 
@@ -651,46 +776,67 @@ async function startSet(mode,setNumber){
 
   try{
 
-    const questions=await fetchQuestions(mode,setNumber);
+    const result=await fetchQuestions(mode,setNumber);
 
-    if(questions.length!==10){
+    let newQuestions=[];
 
-      if(mode==="set"){
+    if(isHomophone()){
+
+      const pairs=result.pairs||[];
+
+      if(pairs.length!==10||result.questions?.length!==20){
         throw new Error(
-          "このセットは10問そろっていません。"
+          `10組の出題には、同じ読みの問題が10組必要です。現在は${pairs.length}組です。`
         );
       }
 
-      throw new Error(
-        "ランダム出題には10問以上の登録が必要です。"
-      );
+      currentPairs=pairs;
+
+      newQuestions=pairs.flatMap(pair=>pair.questions);
+
+    }else{
+
+      const questions=result.questions||[];
+
+      if(questions.length!==10){
+
+        if(mode==="set"){
+          throw new Error(
+            "このセットは10問そろっていません。"
+          );
+        }
+
+        throw new Error(
+          "ランダム出題には10問以上の登録が必要です。"
+        );
+      }
+
+      const shuffledQuestions=shuffle(questions);
+
+      newQuestions=shuffledQuestions.map(q=>({
+        ...q,
+        hideSide:Math.random()<0.5?"front":"back"
+      }));
+
+      currentPairs=[];
     }
-
-    const shuffledQuestions=shuffle(questions);
-
-    const newQuestions=shuffledQuestions.map(q=>({
-      ...q,
-      hideSide:Math.random()<0.5?"front":"back"
-    }));
 
     await recordQuestions(newQuestions);
 
     currentQuestions=newQuestions;
 
-    // 次へ押したときも同じ出題モードを使う
     currentMode=mode;
     currentSetNumber=mode==="set"?Number(setNumber):null;
 
     renderQuestions();
-showQuiz();
+    showQuiz();
 
-// 次へからの再出題なら、問題用紙の先頭へ移動
-if(isNext){
-  window.scrollTo({
-    top: document.querySelector(".paper").getBoundingClientRect().top + window.scrollY - 10,
-    behavior: "instant"
-  });
-}
+    if(isNext){
+      window.scrollTo({
+        top:document.querySelector(".paper").getBoundingClientRect().top+window.scrollY-10,
+        behavior:"instant"
+      });
+    }
 
     quizStatus.textContent="";
 
@@ -710,7 +856,10 @@ if(isNext){
   }
 }
 
+// ==================================
 // 次へ：同じセット・モードで再出題
+// ==================================
+
 async function nextQuestions(){
 
   if(!currentMode)return;
@@ -721,14 +870,64 @@ async function nextQuestions(){
   );
 }
 
-// 問題を表示
+// ==================================
+// 問題表示の切り替え
+// ==================================
+
 function renderQuestions(){
 
   const questionArea=document.getElementById("questions");
   const hintArea=document.getElementById("hints");
+  const hintSection=document.getElementById("hintSection");
+  const pairArea=document.getElementById("pairQuestions");
 
   questionArea.innerHTML="";
   hintArea.innerHTML="";
+  pairArea.innerHTML="";
+
+  if(isHomophone()){
+
+    document.getElementById("paperTitle").textContent="同音・同訓異字";
+
+    document.getElementById("paperInstruction").textContent=
+      "同じ読みを持つ2つの言葉を確認し、それぞれの解答を考えましょう。";
+
+    questionArea.classList.add("hidden");
+    hintSection.classList.add("hidden");
+    pairArea.classList.remove("hidden");
+
+    renderHomophonePairs();
+
+    document.getElementById("quizNotice").textContent=
+      "それぞれの「解答を見る」を押すと正解が表示されます。☆を押すと問題を保存できます。";
+
+  }else{
+
+    document.getElementById("paperTitle").textContent="四字熟語";
+
+    document.getElementById("paperInstruction").textContent=
+      "次の四字熟語の□に入る漢字二字を、下のカタカナ一覧を参考にして答えなさい。";
+
+    questionArea.classList.remove("hidden");
+    hintSection.classList.remove("hidden");
+    pairArea.classList.add("hidden");
+
+    renderYojijukugo();
+
+    document.getElementById("quizNotice").textContent=
+      "問題番号または空欄を押すと答えと意味が表示されます。☆を押すと保存できます。";
+
+  }
+}
+
+// ==================================
+// 四字熟語を表示
+// ==================================
+
+function renderYojijukugo(){
+
+  const questionArea=document.getElementById("questions");
+  const hintArea=document.getElementById("hints");
 
   currentQuestions.forEach((q,index)=>{
 
@@ -781,7 +980,7 @@ function renderQuestions(){
 
     const meaning=document.createElement("div");
     meaning.className="meaning";
-    meaning.textContent=q.meaning;
+    meaning.textContent=q.meaning||"";
 
     function toggleAnswer(){
 
@@ -834,6 +1033,103 @@ function renderQuestions(){
     hint.textContent=item.text;
 
     hintArea.appendChild(hint);
+
+  });
+}
+
+// ==================================
+// 同音・同訓異字のペアを表示
+// ==================================
+
+function renderHomophonePairs(){
+
+  const pairArea=document.getElementById("pairQuestions");
+
+  currentPairs.forEach((pair,pairIndex)=>{
+
+    const card=document.createElement("div");
+    card.className="pair-card";
+
+    const heading=document.createElement("div");
+    heading.className="pair-heading";
+    heading.textContent=`${pairIndex+1}組目`;
+
+    card.appendChild(heading);
+
+    pair.questions.forEach((q,questionIndex)=>{
+
+      const question=document.createElement("div");
+      question.className="homophone-question";
+
+      const sentence=document.createElement("p");
+      sentence.className="homophone-text";
+      sentence.textContent=q.word;
+
+      const top=document.createElement("div");
+      top.className="question-top";
+
+      const answerButton=document.createElement("button");
+      answerButton.className="answer-button";
+      answerButton.textContent="解答を見る";
+
+      const saveButton=document.createElement("button");
+      saveButton.className="save-button"+(q.is_saved?" saved":"");
+      saveButton.textContent=q.is_saved?"★":"☆";
+
+      saveButton.setAttribute(
+        "aria-label",
+        q.is_saved?"保存を解除する":"問題を保存する"
+      );
+
+      saveButton.addEventListener("click",()=>{
+        toggleSave(q.id,saveButton);
+      });
+
+      const answerArea=document.createElement("div");
+      answerArea.className="answer-area";
+
+      const answerLabel=document.createElement("div");
+      answerLabel.className="answer-label";
+      answerLabel.textContent="正解";
+
+      const answerText=document.createElement("div");
+      answerText.className="answer-text";
+      answerText.textContent=q.answer||"";
+
+      answerArea.appendChild(answerLabel);
+      answerArea.appendChild(answerText);
+
+      if(q.meaning&&q.meaning.trim()){
+
+        const meaning=document.createElement("div");
+        meaning.className="answer-meaning";
+        meaning.textContent=q.meaning;
+
+        answerArea.appendChild(meaning);
+      }
+
+      answerButton.addEventListener("click",()=>{
+
+        const revealed=answerArea.classList.toggle("visible");
+
+        answerButton.textContent=revealed
+          ?"解答を隠す"
+          :"解答を見る";
+
+      });
+
+      top.appendChild(answerButton);
+      top.appendChild(saveButton);
+
+      question.appendChild(sentence);
+      question.appendChild(top);
+      question.appendChild(answerArea);
+
+      card.appendChild(question);
+
+    });
+
+    pairArea.appendChild(card);
 
   });
 }
