@@ -258,15 +258,15 @@ async function registerQuestion(){
   }
 
   if(isHomophone){
-    if(!reading||!word||!answer||!meaning){
-      $("registerStatus").textContent="読み・問題文・解答・意味を入力してください。";
-      return;
-    }
+    if(!reading||!word||!answer){
+  $("registerStatus").textContent="読み・問題文・解答を入力してください。";
+  return;
+}
   }else{
-    if(!word||!front||!back||!meaning){
-      $("registerStatus").textContent="すべての項目を入力してください。";
-      return;
-    }
+   if(!word||!front||!back){
+  $("registerStatus").textContent="問題・前半の読み・後半の読みを入力してください。";
+  return;
+}
   }
 
   $("registerButton").disabled=true;
