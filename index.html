@@ -178,6 +178,19 @@ button{
   letter-spacing:2px;
   white-space:nowrap;
 }
+  .reading{
+  display:none;
+  font-size:12px;
+  font-weight:normal;
+  letter-spacing:2px;
+  color:#888;
+  text-align:center;
+  margin-bottom:3px;
+}
+
+.reading.visible{
+  display:block;
+}
 
 .blank{
   min-width:58px;
@@ -944,6 +957,12 @@ function renderYojijukugo(){
     const top=document.createElement("div");
     top.className="question-top";
 
+    const kanjiArea=document.createElement("div");
+
+    const reading=document.createElement("div");
+    reading.className="reading";
+    reading.textContent=q.reading||"";
+
     const kanji=document.createElement("div");
     kanji.className="kanji";
 
@@ -990,6 +1009,8 @@ function renderYojijukugo(){
         ?(q.hideSide==="front"?firstHalf:secondHalf)
         :"□□";
 
+      reading.classList.toggle("visible",revealed);
+
       meaning.classList.toggle("visible",revealed);
 
       const hint=document.getElementById("hint-"+index);
@@ -1006,7 +1027,10 @@ function renderYojijukugo(){
     kanji.appendChild(blank);
     kanji.appendChild(after);
 
-    top.appendChild(kanji);
+    kanjiArea.appendChild(reading);
+    kanjiArea.appendChild(kanji);
+
+    top.appendChild(kanjiArea);
     top.appendChild(saveButton);
 
     content.appendChild(top);
@@ -1036,7 +1060,6 @@ function renderYojijukugo(){
 
   });
 }
-
 // ==================================
 // 同音・同訓異字のペアを表示
 // ==================================
