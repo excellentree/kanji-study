@@ -961,7 +961,8 @@ function renderYojijukugo(){
 
     const reading=document.createElement("div");
     reading.className="reading";
-    reading.textContent=q.reading||"";
+    reading.textContent=
+  (q.front_hint||"")+(q.back_hint||"");
 
     const kanji=document.createElement("div");
     kanji.className="kanji";
