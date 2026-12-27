@@ -49,6 +49,10 @@ button.star.active{
 .question-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .saved-label{color:#9a7410;font-size:13px}
 .hidden{display:none}
+.field-note{
+  color:#888;font-size:12px;margin:-9px 0 15px;
+  line-height:1.6
+}
 @media(max-width:600px){
   body{padding:12px}
 }
@@ -104,6 +108,7 @@ button.star.active{
 <!-- 通常カテゴリー用 -->
 
 <div id="normalFields">
+
 <label id="wordLabel">問題の漢字・単語</label>
 <input id="word" placeholder="例：温故知新">
 
@@ -112,6 +117,7 @@ button.star.active{
 
 <label>後半の読み</label>
 <input id="back" placeholder="例：ちしん">
+
 </div>
 
 <!-- 同音・同訓異字用 -->
@@ -126,6 +132,28 @@ button.star.active{
 
 <label>解答</label>
 <input id="answer" placeholder="例：有給">
+
+</div>
+
+<!-- 誤字訂正用 -->
+
+<div id="typoFields" class="hidden">
+
+<label>問題文</label>
+<textarea id="typoWord" placeholder="例：植物由来の新しい繊依を使った衣料品。"></textarea>
+
+<label>誤っている漢字</label>
+<input id="typoWrong" placeholder="例：依">
+
+<label>正しい漢字</label>
+<input id="typoCorrect" placeholder="例：維">
+
+<label>正しい熟語・単語</label>
+<input id="typoAnswer" placeholder="例：繊維">
+
+<p class="field-note">
+問題文には誤字を含めた状態で登録してください。
+</p>
 
 </div>
 
@@ -149,6 +177,7 @@ button.star.active{
 const API_URL = "https://kanjistudyapi.excellentree-55.workers.dev";
 const STORAGE_KEY = "kanji_studio_admin_token";
 const HOMOPHONE_CATEGORY = "同音・同訓異字";
+const TYPO_CATEGORY = "誤字訂正";
 
 const $ = id => document.getElementById(id);
 
@@ -156,18 +185,41 @@ function isHomophoneCategory(category){
   return category === HOMOPHONE_CATEGORY;
 }
 
+function isTypoCategory(category){
+  return category === TYPO_CATEGORY;
+}
+
 // ==================================
 // カテゴリーによる入力欄の切り替え
 // ==================================
 
 function changeCategoryFields(){
-  const isHomophone = isHomophoneCategory($("category").value);
 
-  $("normalFields").classList.toggle("hidden",isHomophone);
-  $("homophoneFields").classList.toggle("hidden",!isHomophone);
+  const category=$("category").value;
+  const isHomophone=isHomophoneCategory(category);
+  const isTypo=isTypoCategory(category);
 
-  if(isHomophone){
+  $("normalFields").classList.toggle(
+    "hidden",
+    isHomophone||isTypo
+  );
+
+  $("homophoneFields").classList.toggle(
+    "hidden",
+    !isHomophone
+  );
+
+  $("typoFields").classList.toggle(
+    "hidden",
+    !isTypo
+  );
+
+  if(category==="四字熟語"){
     $("wordLabel").textContent="問題の漢字・単語";
+    $("word").placeholder="例：温故知新";
+  }else if(!isHomophone&&!isTypo){
+    $("wordLabel").textContent="問題の漢字・単語";
+    $("word").placeholder="問題を入力";
   }
 }
 
@@ -176,31 +228,44 @@ function changeCategoryFields(){
 // ==================================
 
 function saveSettings(){
-  const token = $("adminToken").value.trim();
+
+  const token=$("adminToken").value.trim();
 
   if($("savePassword").checked){
+
     if(!token){
-      $("settingsStatus").textContent = "パスワードを入力してください。";
+      $("settingsStatus").textContent="パスワードを入力してください。";
       return;
     }
+
     localStorage.setItem(STORAGE_KEY,token);
-    $("settingsStatus").textContent = "パスワードを保存しました。";
+    $("settingsStatus").textContent="パスワードを保存しました。";
+
   }else{
+
     localStorage.removeItem(STORAGE_KEY);
-    $("settingsStatus").textContent = "パスワードの保存を解除しました。";
+    $("settingsStatus").textContent="パスワードの保存を解除しました。";
+
   }
 }
 
 function clearPassword(){
+
   localStorage.removeItem(STORAGE_KEY);
-  $("adminToken").value = "";
-  $("savePassword").checked = false;
-  $("settingsStatus").textContent = "保存したパスワードを消去しました。";
+  $("adminToken").value="";
+  $("savePassword").checked=false;
+
+  $("settingsStatus").textContent="保存したパスワードを消去しました。";
 }
 
 function getToken(){
-  const token = $("adminToken").value.trim();
-  if(!token) throw new Error("管理パスワードを入力してください。");
+
+  const token=$("adminToken").value.trim();
+
+  if(!token){
+    throw new Error("管理パスワードを入力してください。");
+  }
+
   return token;
 }
 
@@ -209,7 +274,8 @@ function getToken(){
 // ==================================
 
 async function api(path,method="GET",data=null){
-  const options = {
+
+  const options={
     method,
     headers:{
       "Authorization":"Bearer "+getToken(),
@@ -217,7 +283,9 @@ async function api(path,method="GET",data=null){
     }
   };
 
-  if(data!==null) options.body=JSON.stringify(data);
+  if(data!==null){
+    options.body=JSON.stringify(data);
+  }
 
   const response=await fetch(API_URL+path,options);
   const result=await response.json();
@@ -225,6 +293,7 @@ async function api(path,method="GET",data=null){
   if(!response.ok){
     throw new Error(result.error||"通信エラーが発生しました。");
   }
+
   return result;
 }
 
@@ -233,18 +302,19 @@ async function api(path,method="GET",data=null){
 // ==================================
 
 async function registerQuestion(){
+
   const category=$("category").value;
   const setNumber=Number($("setNumber").value);
+
   const isHomophone=isHomophoneCategory(category);
+  const isTypo=isTypoCategory(category);
 
-  const word=isHomophone
-    ? $("homophoneWord").value.trim()
-    : $("word").value.trim();
+  let word="";
+  let front="";
+  let back="";
+  let reading="";
+  let answer="";
 
-  const front=$("front").value.trim();
-  const back=$("back").value.trim();
-  const reading=$("reading").value.trim();
-  const answer=$("answer").value.trim();
   const meaning=$("meaning").value.trim();
 
   if(!category){
@@ -258,21 +328,47 @@ async function registerQuestion(){
   }
 
   if(isHomophone){
+
+    word=$("homophoneWord").value.trim();
+    reading=$("reading").value.trim();
+    answer=$("answer").value.trim();
+
     if(!reading||!word||!answer){
-  $("registerStatus").textContent="読み・問題文・解答を入力してください。";
-  return;
-}
+      $("registerStatus").textContent="読み・問題文・解答を入力してください。";
+      return;
+    }
+
+  }else if(isTypo){
+
+    word=$("typoWord").value.trim();
+    front=$("typoWrong").value.trim();
+    back=$("typoCorrect").value.trim();
+    answer=$("typoAnswer").value.trim();
+
+    if(!word||!front||!back||!answer){
+      $("registerStatus").textContent=
+        "問題文・誤字・正しい漢字・正しい熟語を入力してください。";
+      return;
+    }
+
   }else{
-   if(!word||!front||!back){
-  $("registerStatus").textContent="問題・前半の読み・後半の読みを入力してください。";
-  return;
-}
+
+    word=$("word").value.trim();
+    front=$("front").value.trim();
+    back=$("back").value.trim();
+
+    if(!word||!front||!back){
+      $("registerStatus").textContent=
+        "問題・前半の読み・後半の読みを入力してください。";
+      return;
+    }
   }
 
   $("registerButton").disabled=true;
   $("registerStatus").textContent="登録中...";
 
   try{
+
     await api("/api/questions","POST",{
       category,
       set_number:setNumber,
@@ -280,27 +376,31 @@ async function registerQuestion(){
       word,
       front_hint:front,
       back_hint:back,
-      reading:isHomophone?reading:"",
-      answer:isHomophone?answer:"",
+      reading,
+      answer,
       meaning
     });
 
     $("registerStatus").textContent="問題を登録しました！";
 
-    $("word").value="";
-    $("front").value="";
-    $("back").value="";
-    $("reading").value="";
-    $("homophoneWord").value="";
-    $("answer").value="";
-    $("meaning").value="";
+    [
+      "word","front","back","reading",
+      "homophoneWord","answer","meaning",
+      "typoWord","typoWrong","typoCorrect","typoAnswer"
+    ].forEach(id=>{
+      $(id).value="";
+    });
 
     await loadQuestions();
 
   }catch(error){
+
     $("registerStatus").textContent=error.message;
+
   }finally{
+
     $("registerButton").disabled=false;
+
   }
 }
 
@@ -309,10 +409,12 @@ async function registerQuestion(){
 // ==================================
 
 async function loadQuestions(){
+
   $("listStatus").textContent="読み込み中...";
   $("questionList").innerHTML="";
 
   try{
+
     const result=await api("/api/questions");
     const questions=result.questions||[];
 
@@ -327,27 +429,46 @@ async function loadQuestions(){
     }
 
     $("questionList").innerHTML=questions.map(q=>{
+
       const isHomophone=isHomophoneCategory(q.category);
+      const isTypo=isTypoCategory(q.category);
+
+      let detail="";
+
+      if(isHomophone){
+
+        detail=`
+          <p>読み：${escapeHtml(q.reading)}</p>
+          <p>解答：${escapeHtml(q.answer)}</p>
+        `;
+
+      }else if(isTypo){
+
+        detail=`
+          <p>誤字：${escapeHtml(q.front_hint)}</p>
+          <p>正しい漢字：${escapeHtml(q.back_hint)}</p>
+          <p>正しい熟語：${escapeHtml(q.answer)}</p>
+        `;
+
+      }else{
+
+        detail=`
+          <p>前半の読み：${escapeHtml(q.front_hint)}</p>
+          <p>後半の読み：${escapeHtml(q.back_hint)}</p>
+        `;
+
+      }
 
       return `
         <div class="question">
+
           <strong>${escapeHtml(q.word)}</strong>
 
           <div class="small">
             ID: ${q.id} ／ ${escapeHtml(q.category)} ／ セット${q.set_number}
           </div>
 
-          ${
-            isHomophone
-            ? `
-              <p>読み：${escapeHtml(q.reading)}</p>
-              <p>解答：${escapeHtml(q.answer)}</p>
-            `
-            : `
-              <p>前半の読み：${escapeHtml(q.front_hint)}</p>
-              <p>後半の読み：${escapeHtml(q.back_hint)}</p>
-            `
-          }
+          ${detail}
 
           <p>意味：${escapeHtml(q.meaning)}</p>
 
@@ -356,6 +477,7 @@ async function loadQuestions(){
             : ''}
 
           <div class="question-actions">
+
             <button
               class="star ${q.is_saved?'active':''}"
               onclick="toggleSave(${q.id},${q.is_saved?0:1})">
@@ -363,14 +485,19 @@ async function loadQuestions(){
             </button>
 
             <button class="sub" onclick="editQuestion(${q.id})">編集</button>
+
             <button class="danger" onclick="deleteQuestion(${q.id})">削除</button>
+
           </div>
         </div>
       `;
+
     }).join("");
 
   }catch(error){
+
     $("listStatus").textContent=error.message;
+
   }
 }
 
@@ -379,7 +506,9 @@ async function loadQuestions(){
 // ==================================
 
 async function toggleSave(id,isSaved){
+
   try{
+
     await api("/api/questions/"+id+"/save","PUT",{
       is_saved:isSaved
     });
@@ -387,7 +516,9 @@ async function toggleSave(id,isSaved){
     await loadQuestions();
 
   }catch(error){
+
     alert(error.message);
+
   }
 }
 
@@ -396,6 +527,7 @@ async function toggleSave(id,isSaved){
 // ==================================
 
 function escapeHtml(value){
+
   return String(value??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;",
     "<":"&lt;",
@@ -403,6 +535,7 @@ function escapeHtml(value){
     '"':"&quot;",
     "'":"&#39;"
   })[c]);
+
 }
 
 // ==================================
@@ -410,19 +543,25 @@ function escapeHtml(value){
 // ==================================
 
 async function editQuestion(id){
-  const q=(window.questionData||[]).find(item=>item.id===id);
+
+  const q=(window.questionData||[]).find(
+    item=>Number(item.id)===Number(id)
+  );
+
   if(!q)return;
 
   const category=prompt("カテゴリー",q.category);
   if(category===null)return;
 
   const newCategory=category.trim();
+
   const isHomophone=isHomophoneCategory(newCategory);
+  const isTypo=isTypoCategory(newCategory);
 
   const setNumber=prompt("セット番号",q.set_number);
   if(setNumber===null)return;
 
-  let word;
+  let word="";
   let front="";
   let back="";
   let reading="";
@@ -439,6 +578,20 @@ async function editQuestion(id){
     answer=prompt("解答",q.answer||"");
     if(answer===null)return;
 
+  }else if(isTypo){
+
+    word=prompt("問題文",q.word);
+    if(word===null)return;
+
+    front=prompt("誤っている漢字",q.front_hint||"");
+    if(front===null)return;
+
+    back=prompt("正しい漢字",q.back_hint||"");
+    if(back===null)return;
+
+    answer=prompt("正しい熟語・単語",q.answer||"");
+    if(answer===null)return;
+
   }else{
 
     word=prompt("問題の漢字・単語",q.word);
@@ -449,15 +602,16 @@ async function editQuestion(id){
 
     back=prompt("後半の読み",q.back_hint||"");
     if(back===null)return;
+
   }
 
-  const meaning=prompt("意味・解説",q.meaning);
+  const meaning=prompt("意味・解説",q.meaning||"");
   if(meaning===null)return;
 
   if(!newCategory||!word.trim()){
-  alert("カテゴリーと問題文を入力してください。");
-  return;
-}
+    alert("カテゴリーと問題文を入力してください。");
+    return;
+  }
 
   if(!Number.isInteger(Number(setNumber))||Number(setNumber)<1){
     alert("セット番号を正しく入力してください。");
@@ -469,12 +623,18 @@ async function editQuestion(id){
     return;
   }
 
-  if(!isHomophone&&(!front.trim()||!back.trim())){
+  if(isTypo&&(!front.trim()||!back.trim()||!answer.trim())){
+    alert("誤字・正しい漢字・正しい熟語を入力してください。");
+    return;
+  }
+
+  if(!isHomophone&&!isTypo&&(!front.trim()||!back.trim())){
     alert("前半と後半の読みを入力してください。");
     return;
   }
 
   try{
+
     await api("/api/questions/"+id,"PUT",{
       category:newCategory,
       set_number:Number(setNumber),
@@ -491,7 +651,9 @@ async function editQuestion(id){
     await loadQuestions();
 
   }catch(error){
+
     alert(error.message);
+
   }
 }
 
@@ -500,13 +662,18 @@ async function editQuestion(id){
 // ==================================
 
 async function deleteQuestion(id){
+
   if(!confirm("この問題を削除しますか？"))return;
 
   try{
+
     await api("/api/questions/"+id,"DELETE");
     await loadQuestions();
+
   }catch(error){
+
     alert(error.message);
+
   }
 }
 
@@ -515,6 +682,7 @@ async function deleteQuestion(id){
 // ==================================
 
 window.addEventListener("DOMContentLoaded",()=>{
+
   const saved=localStorage.getItem(STORAGE_KEY);
 
   if(saved){
@@ -523,7 +691,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
 
   changeCategoryFields();
+
 });
+
 </script>
 
 </body>
