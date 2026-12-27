@@ -48,7 +48,7 @@ button.star.active{
 .question strong{display:block;margin-bottom:6px}
 .question-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .saved-label{color:#9a7410;font-size:13px}
-.hidden{display:none}
+.hidden{display:none!important}
 .field-note{
   color:#888;font-size:12px;margin:-9px 0 15px;
   line-height:1.6
@@ -157,8 +157,12 @@ button.star.active{
 
 </div>
 
+<!-- 意味・解説 -->
+
+<div id="meaningField">
 <label>意味・解説</label>
 <textarea id="meaning" placeholder="意味・解説を入力"></textarea>
+</div>
 
 <button id="registerButton" onclick="registerQuestion()">この問題を登録</button>
 <div id="registerStatus" class="status"></div>
@@ -212,6 +216,11 @@ function changeCategoryFields(){
   $("typoFields").classList.toggle(
     "hidden",
     !isTypo
+  );
+
+  $("meaningField").classList.toggle(
+    "hidden",
+    isTypo
   );
 
   if(category==="四字熟語"){
@@ -315,7 +324,7 @@ async function registerQuestion(){
   let reading="";
   let answer="";
 
-  const meaning=$("meaning").value.trim();
+  const meaning=isTypo?"":$("meaning").value.trim();
 
   if(!category){
     $("registerStatus").textContent="カテゴリーを選択してください。";
@@ -470,7 +479,10 @@ async function loadQuestions(){
 
           ${detail}
 
-          <p>意味：${escapeHtml(q.meaning)}</p>
+          ${!isTypo
+            ? `<p>意味：${escapeHtml(q.meaning)}</p>`
+            : ''
+          }
 
           ${q.is_saved
             ? '<div class="saved-label">★ 保存済み・優先出題</div>'
@@ -605,8 +617,12 @@ async function editQuestion(id){
 
   }
 
-  const meaning=prompt("意味・解説",q.meaning||"");
-  if(meaning===null)return;
+  let meaning="";
+
+  if(!isTypo){
+    meaning=prompt("意味・解説",q.meaning||"");
+    if(meaning===null)return;
+  }
 
   if(!newCategory||!word.trim()){
     alert("カテゴリーと問題文を入力してください。");
@@ -693,7 +709,6 @@ window.addEventListener("DOMContentLoaded",()=>{
   changeCategoryFields();
 
 });
-
 </script>
 
 </body>
