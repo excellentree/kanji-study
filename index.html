@@ -178,7 +178,8 @@ button{
   letter-spacing:2px;
   white-space:nowrap;
 }
-  .reading{
+
+.reading{
   display:none;
   font-size:12px;
   font-weight:normal;
@@ -188,9 +189,7 @@ button{
   margin-bottom:3px;
 }
 
-.reading.visible{
-  display:block;
-}
+.reading.visible{display:block}
 
 .blank{
   min-width:58px;
@@ -334,6 +333,83 @@ button{
   white-space:pre-wrap;
 }
 
+/* 誤字訂正 */
+
+.typo-list{
+  display:grid;
+  gap:18px;
+}
+
+.typo-card{
+  padding:18px 14px;
+  border-bottom:1px solid #e5e5e5;
+  background:#fff;
+}
+
+.typo-heading{
+  color:#777;
+  font-size:15px;
+  margin-bottom:12px;
+}
+
+.typo-sentence{
+  font-size:18px;
+  line-height:2;
+  margin:0 0 16px;
+  overflow-wrap:anywhere;
+}
+
+.typo-actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.typo-answer-area{
+  display:none;
+  margin-top:16px;
+  padding:16px;
+  background:#f7f7f5;
+  border-radius:8px;
+}
+
+.typo-answer-area.visible{display:block}
+
+.typo-correction{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  font-size:23px;
+  font-weight:bold;
+}
+
+.typo-wrong{
+  color:#d94e27;
+}
+
+.typo-arrow{
+  color:#888;
+  font-weight:normal;
+}
+
+.typo-correct{
+  color:#222;
+}
+
+.typo-word{
+  margin-top:10px;
+  font-size:17px;
+  color:#666;
+}
+
+.typo-word strong{
+  color:#222;
+  font-size:21px;
+  margin-left:5px;
+}
+
 .notice{
   text-align:center;
   color:#999;
@@ -416,8 +492,8 @@ button{
       同音・同訓異字 <span>問題セットを見る ›</span>
     </button>
 
-    <button class="set-button" disabled>
-      誤字訂正 <span>準備中</span>
+    <button class="set-button" onclick="showSets('誤字訂正')">
+      誤字訂正 <span>問題セットを見る ›</span>
     </button>
 
     <button class="set-button" disabled>
@@ -474,6 +550,8 @@ button{
 
     <div id="pairQuestions" class="pair-list hidden"></div>
 
+    <div id="typoQuestions" class="typo-list hidden"></div>
+
   </div>
 
   <p id="quizNotice" class="notice"></p>
@@ -510,12 +588,12 @@ const API_URL =
   "https://kanjistudyapi.excellentree-55.workers.dev";
 
 const HOMOPHONE_CATEGORY = "同音・同訓異字";
+const TYPO_CATEGORY = "誤字訂正";
 
 let currentCategory = "四字熟語";
 let currentQuestions = [];
 let currentPairs = [];
 
-// 現在の出題モードを保持
 let currentMode = null;
 let currentSetNumber = null;
 
@@ -532,6 +610,10 @@ function shuffle(array){
 
 function isHomophone(){
   return currentCategory === HOMOPHONE_CATEGORY;
+}
+
+function isTypo(){
+  return currentCategory === TYPO_CATEGORY;
 }
 
 function showHome(){
@@ -804,7 +886,6 @@ async function startSet(mode,setNumber){
       }
 
       currentPairs=pairs;
-
       newQuestions=pairs.flatMap(pair=>pair.questions);
 
     }else{
@@ -893,10 +974,12 @@ function renderQuestions(){
   const hintArea=document.getElementById("hints");
   const hintSection=document.getElementById("hintSection");
   const pairArea=document.getElementById("pairQuestions");
+  const typoArea=document.getElementById("typoQuestions");
 
   questionArea.innerHTML="";
   hintArea.innerHTML="";
   pairArea.innerHTML="";
+  typoArea.innerHTML="";
 
   if(isHomophone()){
 
@@ -908,11 +991,29 @@ function renderQuestions(){
     questionArea.classList.add("hidden");
     hintSection.classList.add("hidden");
     pairArea.classList.remove("hidden");
+    typoArea.classList.add("hidden");
 
     renderHomophonePairs();
 
     document.getElementById("quizNotice").textContent=
       "それぞれの「解答を見る」を押すと正解が表示されます。☆を押すと問題を保存できます。";
+
+  }else if(isTypo()){
+
+    document.getElementById("paperTitle").textContent="誤字訂正";
+
+    document.getElementById("paperInstruction").textContent=
+      "次の各文にまちがって使われている漢字が一字ある。誤字と正しい漢字を答えなさい。";
+
+    questionArea.classList.add("hidden");
+    hintSection.classList.add("hidden");
+    pairArea.classList.add("hidden");
+    typoArea.classList.remove("hidden");
+
+    renderTypoQuestions();
+
+    document.getElementById("quizNotice").textContent=
+      "「解答」を押すと、誤字と正しい漢字・正しい熟語や単語が表示されます。☆を押すと問題を保存できます。";
 
   }else{
 
@@ -924,6 +1025,7 @@ function renderQuestions(){
     questionArea.classList.remove("hidden");
     hintSection.classList.remove("hidden");
     pairArea.classList.add("hidden");
+    typoArea.classList.add("hidden");
 
     renderYojijukugo();
 
@@ -961,8 +1063,7 @@ function renderYojijukugo(){
 
     const reading=document.createElement("div");
     reading.className="reading";
-    reading.textContent=
-  (q.front_hint||"")+(q.back_hint||"");
+    reading.textContent=(q.front_hint||"")+(q.back_hint||"");
 
     const kanji=document.createElement("div");
     kanji.className="kanji";
@@ -1011,7 +1112,6 @@ function renderYojijukugo(){
         :"□□";
 
       reading.classList.toggle("visible",revealed);
-
       meaning.classList.toggle("visible",revealed);
 
       const hint=document.getElementById("hint-"+index);
@@ -1061,6 +1161,7 @@ function renderYojijukugo(){
 
   });
 }
+
 // ==================================
 // 同音・同訓異字のペアを表示
 // ==================================
@@ -1080,7 +1181,7 @@ function renderHomophonePairs(){
 
     card.appendChild(heading);
 
-    pair.questions.forEach((q,questionIndex)=>{
+    pair.questions.forEach(q=>{
 
       const question=document.createElement("div");
       question.className="homophone-question";
@@ -1154,6 +1255,107 @@ function renderHomophonePairs(){
     });
 
     pairArea.appendChild(card);
+
+  });
+}
+
+// ==================================
+// 誤字訂正を表示
+// ==================================
+
+function renderTypoQuestions(){
+
+  const typoArea=document.getElementById("typoQuestions");
+
+  currentQuestions.forEach((q,index)=>{
+
+    const card=document.createElement("div");
+    card.className="typo-card";
+
+    const heading=document.createElement("div");
+    heading.className="typo-heading";
+    heading.textContent=(index+1)+".";
+
+    const sentence=document.createElement("p");
+    sentence.className="typo-sentence";
+    sentence.textContent=q.word;
+
+    const actions=document.createElement("div");
+    actions.className="typo-actions";
+
+    const answerButton=document.createElement("button");
+    answerButton.className="answer-button";
+    answerButton.textContent="解答";
+
+    const saveButton=document.createElement("button");
+    saveButton.className="save-button"+(q.is_saved?" saved":"");
+    saveButton.textContent=q.is_saved?"★":"☆";
+
+    saveButton.setAttribute(
+      "aria-label",
+      q.is_saved?"保存を解除する":"問題を保存する"
+    );
+
+    saveButton.addEventListener("click",()=>{
+      toggleSave(q.id,saveButton);
+    });
+
+    const answerArea=document.createElement("div");
+    answerArea.className="typo-answer-area";
+
+    const correction=document.createElement("div");
+    correction.className="typo-correction";
+
+    const wrong=document.createElement("span");
+    wrong.className="typo-wrong";
+    wrong.textContent=q.front_hint||"";
+
+    const arrow=document.createElement("span");
+    arrow.className="typo-arrow";
+    arrow.textContent="→";
+
+    const correct=document.createElement("span");
+    correct.className="typo-correct";
+    correct.textContent=q.back_hint||"";
+
+    correction.appendChild(wrong);
+    correction.appendChild(arrow);
+    correction.appendChild(correct);
+
+    answerArea.appendChild(correction);
+
+    if(q.answer&&q.answer.trim()){
+
+      const word=document.createElement("div");
+      word.className="typo-word";
+      word.textContent="正しい熟語・単語：";
+
+      const wordStrong=document.createElement("strong");
+      wordStrong.textContent=q.answer;
+
+      word.appendChild(wordStrong);
+      answerArea.appendChild(word);
+    }
+
+    answerButton.addEventListener("click",()=>{
+
+      const revealed=answerArea.classList.toggle("visible");
+
+      answerButton.textContent=revealed
+        ?"解答を隠す"
+        :"解答";
+
+    });
+
+    actions.appendChild(answerButton);
+    actions.appendChild(saveButton);
+
+    card.appendChild(heading);
+    card.appendChild(sentence);
+    card.appendChild(actions);
+    card.appendChild(answerArea);
+
+    typoArea.appendChild(card);
 
   });
 }
