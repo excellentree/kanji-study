@@ -529,10 +529,12 @@ button{
 .quiz-nav-button{
   font-size:19px;
 }
-  /* 誤字訂正の問題文サイズ */
-.mistake-question {
-  font-size: var(--mistake-font-size, 34px);
-  line-height: 1.8;
+/* 誤字訂正の問題文サイズ */
+.typo-sentence {
+  font-size: var(--typo-font-size, 34px);
+  line-height: 2;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
   font-weight: bold;
 }
 </style>
@@ -618,7 +620,11 @@ button{
     </div>
 
     <div id="pairQuestions" class="pair-list hidden"></div>
-
+<div id="typoFontControl" class="font-size-control hidden">
+  <button onclick="changeTypoFontSize(-2)">A−</button>
+  <span id="typoFontSizeLabel">34px</span>
+  <button onclick="changeTypoFontSize(2)">A＋</button>
+</div>
     <div id="typoQuestions" class="typo-list hidden"></div>
 
   </div>
@@ -1078,7 +1084,8 @@ function renderQuestions(){
     hintSection.classList.add("hidden");
     pairArea.classList.add("hidden");
     typoArea.classList.remove("hidden");
-
+document.getElementById("typoFontControl")
+  .classList.remove("hidden");
     renderTypoQuestions();
 
     document.getElementById("quizNotice").textContent=
@@ -1428,7 +1435,43 @@ function renderTypoQuestions(){
 
   });
 }
+// ==================================
+// 誤字訂正・文字サイズ変更
+// ==================================
 
+let typoFontSize =
+  Number(localStorage.getItem("typo_font_size")) || 34;
+
+function applyTypoFontSize(){
+
+  document.documentElement.style.setProperty(
+    "--typo-font-size",
+    typoFontSize + "px"
+  );
+
+  const label = document.getElementById("typoFontSizeLabel");
+
+  if(label){
+    label.textContent = typoFontSize + "px";
+  }
+}
+
+function changeTypoFontSize(amount){
+
+  typoFontSize = Math.min(
+    56,
+    Math.max(24, typoFontSize + amount)
+  );
+
+  localStorage.setItem(
+    "typo_font_size",
+    typoFontSize
+  );
+
+  applyTypoFontSize();
+}
+
+applyTypoFontSize();
 </script>
 
 </body>
